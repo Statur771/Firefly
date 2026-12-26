@@ -12,8 +12,8 @@ const forms=["启明","天河","织女"];
 	<canvas id="cosmos" aria-hidden="true"></canvas>
 	<div class="board wrap">
 		<div class="identity">
-			<div class="eyebrow"><b></b> 群 星 <span>✧</span> STELLAR JOURNAL</div>
-			<h1>Statur</h1>
+			<div class="eyebrow"><b></b> 群 星 <span>✧</span> <span class="shine">STELLAR JOURNAL</span></div>
+			<h1 aria-label="Statur">{"Statur".split("").map((letter,i)=><span aria-hidden="true" style={`--step:${i}`}>{letter}</span>)}</h1>
 			<p>{profileConfig.bio}</p>
 			<div class="go">
 				<a class="primary" href="#articles">浏览文章 <span>↓</span></a>
@@ -37,4 +37,5 @@ const forms=["启明","天河","织女"];
 </section>
 <script>
 	import "@/scripts/cosmos";
+	import "@/scripts/react-bits";
 </script>

@@ -263,10 +263,7 @@ nav a:hover,.brand:hover {transform:translateY(-2px)}
 	.actions .primary {padding:0 8px;font-size:17px}
 }
 @media(prefers-reduced-motion:no-preference) {
-	@view-transition {navigation:auto}
-	::view-transition-old(root) {animation:depart .18s ease-in both}
-	::view-transition-new(root) {animation:arrive .24s ease-out both}
-	@keyframes depart {to {opacity:0}}
+	.studio main:not(:has(.stage)) {animation:arrive .24s ease-out}
 	@keyframes arrive {from {opacity:0;transform:translateY(6px)}}
 }
 @media(prefers-reduced-motion:reduce) {

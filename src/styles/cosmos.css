@@ -90,7 +90,7 @@
 }
 @media(prefers-reduced-motion:reduce){.sky img,.steps button span::after {animation:none!important}}
 .sky {transition:filter 1.5s ease}
-.steps button {text-shadow:0 0 3px #020714,0 0 6px #020714,0 0 12px #020714}
+.steps button {background:radial-gradient(ellipse at 63% center,#03091bac,transparent 72%);text-shadow:0 0 3px #020714,0 0 6px #020714,0 0 12px #020714}
 @media(max-width:920px){.studio .local{display:none}}
 
 #galaxy {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen;opacity:0}
@@ -107,3 +107,41 @@
 .stage.dragging {cursor:grabbing;user-select:none}
 .stage .steps button {touch-action:manipulation}
 #galaxy {transition:filter 1.3s ease}
+
+/* React Bits BlurText, ShinyText, SpotlightCard and ClickSpark adapted for
+   the stellar journal. Copyright 2026 David Haz, /react-bits-license.txt */
+@keyframes focus-letter {
+	from {opacity:0;filter:blur(12px);transform:translateY(22px)}
+	50% {opacity:.65;filter:blur(4px);transform:translateY(-2px)}
+	to {opacity:1;filter:blur(0);transform:none}
+}
+@keyframes sweep-gold {
+	0% {background-position:100% center}
+	34%,100% {background-position:0% center}
+}
+.spark {
+	position:absolute;left:50%;top:50%;width:13px;height:1px;
+	background:linear-gradient(90deg,transparent,#fff2bc);
+	transform-origin:left center;pointer-events:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+	.stage .identity h1 {animation:none}
+	.identity h1 span {display:inline-block;animation:focus-letter .75s ease-out calc(var(--step)*55ms) both}
+	@media (forced-colors:none) {
+		.eyebrow .shine {
+			background:linear-gradient(120deg,#e6c88e 42%,#fffdf5 50%,#e6c88e 58%) 100% center/280% 100%;
+			background-clip:text;color:transparent;animation:sweep-gold 7s ease-in-out infinite;
+		}
+	}
+	.stage.paused .shine {animation-play-state:paused}
+	@media (hover:hover) and (pointer:fine) {
+		.front .go .primary {transition:translate .28s ease-out,background .3s,box-shadow .3s}
+		.cards .card {position:relative}
+		.cards .card::after {
+			content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+			background:radial-gradient(circle 245px at var(--sx,50%) var(--sy,50%),#ffdf9826,transparent);
+			opacity:0;transition:opacity .32s;
+		}
+		body:not(:has(.stage.paused)) .cards .card:hover::after {opacity:1}
+	}
+}
