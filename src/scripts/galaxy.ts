@@ -1,0 +1,139 @@
+// The density wave turns slowly. Individual stars orbit faster near the core.
+const vertex = `
+precision highp float;
+attribute vec4 seed;
+uniform vec4 view;
+uniform vec2 size;
+uniform vec4 clock;
+uniform vec2 focus;
+varying vec3 light;
+void main() {
+ float time=clock.x;
+ float r=seed.x;
+ float drift=time*(.065+.19/(r+.13));
+ float phase=seed.y+drift;
+ float ridge=.145*time+clock.y-3.6*log(r+.126);
+ float density=sin(2.*phase);
+ float a=ridge+phase-.43*density;
+ float scatter=seed.z*(.052+.24*r);
+ float hand=step(.84,seed.w);
+ a+=scatter+.048*sin(37.*r+seed.z*2.)+hand*density*.68;
+ float height=seed.z*(.011+.029*r)+.012*sin(4.*a+time);
+ float inc=clock.z;
+ vec3 p=vec3(r*cos(a),r*sin(a),height);
+ vec2 q=vec2(p.x,p.y*sin(inc)+p.z*cos(inc));
+ float z=p.y*cos(inc)-p.z*sin(inc);
+ q=mat2(.914,-.407,.407,.914)*q;
+ q*=view.z*(1.+.13*z);
+ vec2 screen=q+view.xy;
+ float wave=clamp((clock.w-.35*seed.w)*.84,0.,1.);
+ float pull=sin(wave*3.14159);
+ float affected=step(.895,fract(seed.w*213.3));
+ screen=mix(screen,focus+vec2(cos(a*4.),sin(a*4.))*9.,pull*pull*affected);
+ gl_Position=vec4((screen/size*2.-1.)*vec2(1.,-1.),0.,1.);
+ float brightness=fract(seed.w*73.9);
+ float rare=pow(brightness,18.);
+ float glow=step(.984,brightness);
+ gl_PointSize=(1.48+1.6*rare+glow*3.0+2.*pull*affected)*view.w;
+ float lum=(.11+.76*brightness*brightness)*(.83+.17*sin(3.*time+seed.y*19.));
+ lum*=1.-smoothstep(.32,.87,r);
+ vec3 ice=mix(vec3(.43,.63,1.),vec3(.85,.9,1.),fract(seed.w*199.));
+ vec3 color=mix(vec3(1.,.86,.62),ice,smoothstep(.06,.31,r));
+ light=color*lum*(1.+pull*affected*3.);
+}
+`;
+const fragment = `
+precision mediump float;
+varying vec3 light;
+void main(){
+ vec2 p=gl_PointCoord*2.-1.;
+ float d=dot(p,p);
+ gl_FragColor=vec4(light*(.32*exp(-3.1*d)+.97*exp(-9.*d)),1.);
+}`;
+
+type Draw = (
+	w: number,
+	h: number,
+	t: number,
+	turn: number,
+	inc: number,
+	elapsed: number,
+	node: number[],
+) => void;
+export function galaxy(el: HTMLCanvasElement): Draw | undefined {
+	const gl = el.getContext("webgl", {
+		alpha: false,
+		antialias: false,
+		powerPreference: "low-power",
+	});
+	if (!gl) return;
+	const program = gl.createProgram()!;
+	for (const [type, source] of [
+		[gl.VERTEX_SHADER, vertex],
+		[gl.FRAGMENT_SHADER, fragment],
+	] as const) {
+		const shader = gl.createShader(type)!;
+		gl.shaderSource(shader, source);
+		gl.compileShader(shader);
+		if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return;
+		gl.attachShader(program, shader);
+	}
+	gl.linkProgram(program);
+	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+	gl.useProgram(program);
+	const n = innerWidth < 800 ? 80000 : 185000;
+	const data = new Float32Array(n * 4);
+	for (let i = 0; i < data.length; i += 4) {
+		data[i] = Math.pow(Math.random(), 0.77);
+		data[i + 1] = Math.random() * 6.2831853;
+		data[i + 2] = (Math.random() + Math.random() + Math.random() - 1.5) * 1.45;
+		data[i + 3] = Math.random();
+	}
+	gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+	gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+	const attr = gl.getAttribLocation(program, "seed");
+	gl.enableVertexAttribArray(attr);
+	gl.vertexAttribPointer(attr, 4, gl.FLOAT, false, 0, 0);
+	gl.enable(gl.BLEND);
+	gl.blendFunc(gl.ONE, gl.ONE);
+	const view = gl.getUniformLocation(program, "view"),
+		clock = gl.getUniformLocation(program, "clock"),
+		focus = gl.getUniformLocation(program, "focus");
+	const size = gl.getUniformLocation(program, "size");
+	el.addEventListener("webglcontextlost", () => el.classList.remove("live"));
+	return (
+		w: number,
+		h: number,
+		t: number,
+		turn: number,
+		inc: number,
+		elapsed: number,
+		node: number[],
+	) => {
+		if (!w || !h || gl.isContextLost()) return;
+		const mobile = w <= 800;
+		const scale = Math.min(devicePixelRatio, 1.6, 1800 / w);
+		if (
+			el.width !== Math.round(w * scale) ||
+			el.height !== Math.round(h * scale)
+		) {
+			el.width = Math.round(w * scale);
+			el.height = Math.round(h * scale);
+			gl.viewport(0, 0, el.width, el.height);
+		}
+		gl.clear(gl.COLOR_BUFFER_BIT);
+		const radius = mobile ? Math.min(460, w * 0.84) : Math.min(820, w * 0.47);
+		gl.uniform2f(size, w, h);
+		gl.uniform4f(
+			view,
+			w * (mobile ? 0.5 : 0.7),
+			h * (mobile ? 0.63 : 0.49),
+			radius,
+			Math.min(2, scale) * Math.min(1.65, Math.max(0.9, radius / 465)),
+		);
+		gl.uniform4f(clock, t, turn, inc, elapsed);
+		gl.uniform2f(focus, node?.[0] || 0, node?.[1] || 0);
+		gl.drawArrays(gl.POINTS, 0, n);
+		el.classList.add("live");
+	};
+}

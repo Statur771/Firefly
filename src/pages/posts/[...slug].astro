@@ -22,7 +22,7 @@ const cover = coastCover(entry);
 		<KatexManager />
 		<PostMeta entry={entry}/>
 		<h1>{title}</h1>
-		<div class="byline"><img width="30" height="30" src={profileConfig.avatar} alt=""/>{author || profileConfig.name}</div>
+		<div class="byline"><img width="30" height="30" src="/mark.svg" alt=""/>{author || profileConfig.name}</div>
 		{cover && <img class="article-cover" src={cover} alt="" />}
 		<div class="prose">
 			{password ? <EncryptedPost password={password} hint={passwordHint} slug={entry.id}><Content /></EncryptedPost> : <Content />}

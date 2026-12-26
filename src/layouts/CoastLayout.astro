@@ -2,47 +2,52 @@
 import { profileConfig, siteConfig } from "@/config";
 import Glyph from "@/components/coast/Glyph.astro";
 import "@/styles/coast.css";
+import "@/styles/studio.css";
+import "@/styles/cosmos.css";
+const island = Astro.url.pathname.startsWith("/island");
 
 interface Props { title?: string; description?: string; image?: string; article?: boolean; }
 const { title, description = siteConfig.description, image, article } = Astro.props;
 const pageTitle = title ? title + " · " + profileConfig.name : siteConfig.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const links = [["/", "首页", "home"], ["/island/", "小岛", "map"], ["/archive/", "归档", "folder"], ["/tags/", "标签", "tag"], ["/about/", "关于", "person"]] as const;
+const links = [["/", "首页", "home"], ["/archive/", "归档", "folder"], ["/tags/", "标签", "tag"], ["/about/", "关于", "person"]] as const;
 ---
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class={island ? "legacy" : Astro.url.pathname === "/" ? "studio front" : "studio"}>
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<link rel="preload" href="/pixel/font/fusion-pixel-12px-proportional-zh_hans.otf.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
 		<title>{pageTitle}</title>
 		<meta name="description" content={description} />
 		<link rel="canonical" href={canonical} />
-		<link rel="icon" href={profileConfig.avatar} type="image/svg+xml" />
+		<link rel="icon" href="/mark.svg" type="image/svg+xml" />
 		<link rel="alternate" type="application/rss+xml" href="/rss.xml" title={siteConfig.title} />
 		<meta property="og:title" content={pageTitle} />
 		<meta property="og:type" content={article ? "article" : "website"} />
 		<meta property="og:description" content={description} />
 		<meta property="og:url" content={canonical} />
-		<meta property="og:image" content={new URL(image || "/pixel/sea.webp", Astro.site)} />
+		<meta property="og:image" content={new URL(image || "/stars/01.webp", Astro.site)} />
 		<script is:inline>
 			try {
 				const pref = localStorage.getItem("statur-theme");
-				const hour = new Date().getHours();
-				if (pref === "dark" || (!pref && (hour >= 19 || hour < 6))) {
+
+				if (pref === "dark" || (!pref && !document.documentElement.classList.contains("legacy"))) {
 					document.documentElement.classList.add("dark");
 				}
 			} catch {}
 		</script>
 	</head>
 	<body>
+		{article && <div id="progress" aria-hidden="true"></div>}
 		<header class="mast">
 			<div class="wrap bar">
-				<a class="brand" href="/"><img src={profileConfig.avatar} alt="" width="40" height="40" />{profileConfig.name}</a>
+				<a class="brand" href="/"><img src="/mark.svg" alt="" width="34" height="34" />Statur</a>
 				<nav id="main-nav" aria-label="主导航">
 					{links.map(([url,label,icon]) => <a href={url} aria-current={Astro.url.pathname === url ? "page" : undefined}><Glyph name={icon} size={19}/>{label}</a>)}
 				</nav>
 				<div class="tools">
+					<time class="local" aria-label="本地时间"></time>
+					<a class="tool" href="https://space.bilibili.com/693326930" aria-label="哔哩哔哩" title="哔哩哔哩"><Glyph name="bilibili" size={21}/></a>
 					<a href="/search/" class="tool" aria-label="搜索文章" title="搜索文章（/）"><Glyph name="search" size={23}/></a>
 					<span class="divider"></span>
 					<button id="theme" class="tool" title="切换明暗主题" aria-label="夜间模式"><Glyph name="moon" size={22}/><Glyph name="sun" size={23}/></button>
@@ -53,11 +58,22 @@ const links = [["/", "首页", "home"], ["/island/", "小岛", "map"], ["/archiv
 		<main><slot /></main>
 		<footer class="wrap foot">
 			<span>© {new Date().getFullYear()} {profileConfig.name}</span>
-			<div><a href="https://astro.build/">Astro</a> · <a href="https://github.com/CuteLeaf/Firefly">Firefly</a> · <a href="/rss.xml">RSS 订阅</a></div>
+			<div><a href="/island/">旧版小岛</a> · <a href="https://astro.build/">Astro</a> · <a href="https://github.com/CuteLeaf/Firefly">Firefly</a> · <a href="/rss.xml">RSS 订阅</a></div>
 		</footer>
 		<script>
-			const theme = document.querySelector<HTMLButtonElement>("#theme")!;
 			const root = document.documentElement;
+			const clock = document.querySelector(".local")!;
+			function tick() { clock.textContent = new Date().toTimeString().slice(0,8); }
+			tick();
+			setInterval(tick,1000);
+			const progress = document.querySelector<HTMLElement>("#progress");
+			if (progress) {
+				const measure = () => progress.style.transform = "scaleX(" + window.scrollY / Math.max(1, root.scrollHeight - innerHeight) + ")";
+				addEventListener("scroll", measure, { passive: true });
+				addEventListener("load", measure);
+			}
+			const theme = document.querySelector<HTMLButtonElement>("#theme")!;
+
 			theme.setAttribute("aria-pressed", String(root.classList.contains("dark")));
 			theme.onclick = () => {
 				const dark = root.classList.toggle("dark");

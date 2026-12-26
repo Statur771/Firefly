@@ -1,0 +1,40 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { getPostUrlBySlug } from "@/utils/url-utils";
+import { profileConfig } from "@/config";
+interface Props { entries:CollectionEntry<"posts">[] }
+const {entries}=Astro.props;
+const forms=["启明","天河","织女"];
+---
+<section class="stage" aria-label="精选文章">
+	<div class="sky"><img width="1740" height="1740" src="/stars/galaxy.webp" alt="" fetchpriority="high" /></div>
+	<canvas id="galaxy" aria-hidden="true"></canvas>
+	<canvas id="cosmos" aria-hidden="true"></canvas>
+	<div class="board wrap">
+		<div class="identity">
+			<div class="eyebrow"><b></b> 群 星 <span>✧</span> STELLAR JOURNAL</div>
+			<h1>Statur</h1>
+			<p>{profileConfig.bio}</p>
+			<div class="go">
+				<a class="primary" href="#articles">浏览文章 <span>↓</span></a>
+				<a href="https://github.com/Statur771">GitHub ↗</a>
+				<a href="/rss.xml">RSS ↗</a>
+			</div>
+		</div>
+	</div>
+	<div class="track wrap">
+		<span class="current">01 / 03</span>
+		<div class="steps">{entries.map((entry,i)=><button data-form={forms[i]} aria-label={forms[i]+" · "+entry.data.title} aria-pressed={i===0?"true":"false"}><span>✦</span> {forms[i]}</button>)}</div>
+		<div class="feature" aria-live="polite">{entries.map((entry,i)=>
+			<a hidden={i!==0} href={getPostUrlBySlug(entry.id)}><small>{entry.data.category}</small>{entry.data.title} ↗</a>)}</div>
+		<span class="gesture">↔　拖动星系</span>
+		<div class="transit">
+			<button id="previous" aria-label="上一颗星">←</button>
+			<button id="motion" aria-label="暂停动画">Ⅱ</button>
+			<button id="next" aria-label="下一颗星">→</button>
+		</div>
+	</div>
+</section>
+<script>
+	import "@/scripts/cosmos";
+</script>

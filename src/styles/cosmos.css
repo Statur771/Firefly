@@ -1,0 +1,109 @@
+.front .mast {position:absolute;width:100%;color:#fcf9ef}
+.front .bar {border-color:#ffffff24}
+.front .mast a:hover,.front .mast button:hover {color:#edcf98}
+.front .mast .divider {background:#ffffff44}
+.front nav.open {background:#080c15}
+.local {font:12px Consolas,monospace;letter-spacing:1px;color:inherit;margin-right:14px}
+.local::before {content:"✦";margin-right:10px;color:#d4af71}
+.stage {
+	position:relative;isolation:isolate;overflow:hidden;
+	background:radial-gradient(ellipse at 70% 48%,#1c2b48 0%,#101a2f 20%,transparent 56%),radial-gradient(ellipse at 32% 80%,#141627,transparent 57%),#03060d;
+	color:#fbf7ef;
+	min-height:clamp(670px,91svh,1050px);
+	display:flex;flex-direction:column;padding-top:84px;
+}
+.sky {position:absolute;left:70%;top:49%;width:min(99vw,1560px);aspect-ratio:1;transform:translate(-50%,-50%) rotate(-24deg) scaleY(.58);mix-blend-mode:screen;pointer-events:none}
+.sky img {width:100%;height:100%;animation:spin 145s linear infinite;filter:saturate(1.36)}
+@keyframes spin {to {transform:rotate(360deg)}}
+.stage.paused .sky img,.stage.paused .steps button span::after {animation-play-state:paused!important}
+#cosmos {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.front .board {flex:1;display:flex;align-items:center;pointer-events:none}
+.identity {position:relative;padding-left:2.3%;pointer-events:auto}
+.identity h1 {font:400 clamp(100px,11vw,192px)/1 Georgia,"Times New Roman",serif;letter-spacing:-.055em;margin:.09em 0 .15em -.04em}
+.identity p {font:clamp(15px,1.23vw,21px)/1.9 "Microsoft YaHei",sans-serif;letter-spacing:.08em;color:#d5dbea}
+.eyebrow {font:12px/1.5 Georgia,serif;letter-spacing:4px;color:#e6c88e;display:flex;align-items:center;gap:13px}
+.eyebrow b {height:1px;width:34px;background:currentColor}
+.go,.track,.transit,.feature a {display:flex;align-items:center}
+.go {margin-top:39px;gap:26px;font:15px Georgia,serif}
+.front .go .primary {color:#14130f;background:#edcf98;border-radius:30px;padding:0 26px;gap:21px;font-weight:500;letter-spacing:2px}
+.front .go a:hover,.front .feature a:hover {color:#edcf98}
+.front .go .primary:hover {color:#14130f;background:#fff4d9;box-shadow:0 0 30px #ffdc8933}
+.front .track {gap:26px;margin:0 auto 0;border-top:1px solid #ffffff2b;min-height:96px;z-index:auto}
+.current {color:#eccd97;letter-spacing:2px;font:14px Georgia,serif}
+.feature {z-index:1}
+.feature a {gap:20px;font:16px "Microsoft YaHei",sans-serif;letter-spacing:.04em}
+.feature small {color:#bbc3d4;font-size:13px;padding-left:26px;border-left:1px solid #ffffff40}
+.transit {margin-left:auto;gap:12px;z-index:1}
+.transit button {width:42px;height:42px;font:21px Arial;border:1px solid #ffffff47;border-radius:50%}
+.transit button:hover {background:#edcf98;color:#090e18}
+#motion {font-size:14px}
+.steps {position:absolute;inset:0;pointer-events:none}
+.studio .steps button {transition:color .24s;position:absolute;pointer-events:auto;transform:translate(-22px,-50%);font:14px/44px "Microsoft YaHei",sans-serif;letter-spacing:3px;white-space:nowrap;color:#e6efff;text-shadow:0 1px 6px #040919,0 0 10px #040919}
+.steps button:nth-child(1){left:53%;top:53%}
+.steps button:nth-child(2){left:74%;top:27%}
+.steps button:nth-child(3){left:84%;top:59%}
+.steps button span {display:inline-grid;place-content:center;width:44px;height:44px;font:26px/1 Georgia;letter-spacing:0;vertical-align:middle;text-shadow:0 0 9px currentColor,0 0 19px currentColor;border:1px solid transparent;border-radius:50%;position:relative}
+.steps button:is(:hover,[aria-pressed=true]) {color:#ffdc96}
+.steps button:is(:hover,[aria-pressed=true]) span {border-color:#f9db9077;background:#0c0c163d}
+.steps button[aria-pressed=true] span::after {content:"";position:absolute;inset:-1px;border:1px solid;border-radius:50%;animation:pulse 3s ease-out infinite}
+@keyframes pulse {from {opacity:.9} to {opacity:0;transform:scale(1.65)}}
+.studio .cover b {background:none;font:16px Georgia;letter-spacing:2px;text-shadow:0 1px 5px #000}
+.studio .cover::after {content:"";position:absolute;inset:0;background:linear-gradient(140deg,#01071b77,transparent 46%)}
+.studio .card h3,.studio .section-head h2 {font-weight:500}
+.studio .reading h1 {font-weight:600}
+.studio .brand img {transition:transform 1s}
+.studio .brand:hover img {transform:rotate(180deg)}
+@media(max-width:1050px){
+	.local {display:none}
+	.identity p {max-width:18em}
+	.identity h1 {font-size:12vw}
+	.go {gap:17px}
+}
+@media(max-width:800px){
+	.front .mast nav.open {background:#090d18}
+	.stage {padding-top:66px;min-height:clamp(730px,98svh,970px)}
+	.front .board {align-items:flex-start;justify-content:center}
+	.identity {text-align:center;padding:36px 0 0}
+	.identity p {font-size:14px;max-width:none;letter-spacing:.025em}
+	.identity h1 {font-size:clamp(76px,17vw,108px);margin:10px auto}
+	.eyebrow,.go {justify-content:center}
+	.eyebrow {font-size:10px;letter-spacing:3px}
+	.eyebrow b {display:none}
+	.go {margin-top:18px;gap:20px;font-size:14px}
+	.front .go .primary {padding:0 16px;font-size:13px;gap:9px;height:40px}
+	.sky {left:50%;top:63%;width:min(205vw,960px)}
+	.steps button:nth-child(1){left:15%;top:66%}
+	.steps button:nth-child(2){left:58%;top:50%}
+	.steps button:nth-child(3){left:72%;top:73%}
+	.front .track {display:grid;grid-template-columns:auto 1fr;gap:8px;padding:12px 0 22px}
+	.feature {grid-column:1/-1;grid-row:2}
+	.feature a {gap:10px;font-size:14px}
+	.feature small {padding:0;border:0;font-size:12px}
+	.transit button {height:38px;width:38px}
+	.current {padding-left:6px}
+}
+@media(prefers-reduced-motion:no-preference){
+	.identity>*,.feature a,.reading {animation:enter .75s ease-out both}
+	.identity h1 {animation-delay:.08s}
+	.identity p {animation-delay:.18s}
+	.go {animation-delay:.27s}
+}
+@media(prefers-reduced-motion:reduce){.sky img,.steps button span::after {animation:none!important}}
+.sky {transition:filter 1.5s ease}
+.steps button {text-shadow:0 0 3px #020714,0 0 6px #020714,0 0 12px #020714}
+@media(max-width:920px){.studio .local{display:none}}
+
+#galaxy {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen;opacity:0}
+#galaxy.live {opacity:1}
+.stage:has(.live) .sky {display:none}
+.stage:has(.live)::before {content:"";position:absolute;left:70%;top:49%;width:min(76vw,1200px);aspect-ratio:1;transform:translate(-50%,-50%) rotate(-24deg) scaleY(.64);background:radial-gradient(ellipse,#fffde7 0%,#ffd99bb3 2%,#ffe1ac52 6%,#a3bcff25 18%,transparent 51%);mix-blend-mode:screen;pointer-events:none}
+.gesture {display:none}
+.stage:has(.live) .gesture {display:block;color:#d5d9e6a8;font:12px Georgia,serif;letter-spacing:2px;margin-left:auto;pointer-events:none}
+.stage:has(.live) .transit {margin-left:0}
+@media(max-width:1000px){.stage:has(.live) .gesture {display:none}.stage:has(.live) .transit {margin-left:auto}}
+@media(max-width:800px){.stage:has(.live)::before {left:50%;top:63%;width:min(160vw,760px)}}
+
+.stage {touch-action:pan-y}
+.stage.dragging {cursor:grabbing;user-select:none}
+.stage .steps button {touch-action:manipulation}
+#galaxy {transition:filter 1.3s ease}

@@ -1,10 +1,10 @@
 ---
 import { coastCover } from "@/utils/coast-cover";
 import type { GetStaticPaths } from "astro";
-import { Icon } from "astro-icon/components";
+import Stage from "@/components/coast/Stage.astro";
 import Glyph from "@/components/coast/Glyph.astro";
 import PostMeta from "@/components/coast/PostMeta.astro";
-import { siteConfig, profileConfig } from "@/config";
+import { siteConfig } from "@/config";
 import CoastLayout from "@/layouts/CoastLayout.astro";
 import { getSortedPosts } from "@/utils/content-utils";
 import { getPostUrlBySlug } from "@/utils/url-utils";
@@ -14,52 +14,22 @@ export const getStaticPaths = (async ({ paginate }) => {
 const { page } = Astro.props;
 ---
 <CoastLayout title={page.currentPage > 1 ? "文章 · 第 " + page.currentPage + " 页" : undefined}>
-	{page.currentPage === 1 && <section class="hero">
-		<img class="panorama" src="/pixel/sea.webp" alt="" width="2172" height="724" fetchpriority="high" />
-		<img class="panorama moon" src="/pixel/moon.webp" alt="" width="2172" height="724" />
-		<div class="surf" aria-hidden="true">
-			{Array.from({ length: 21 }, (_, i) => (
-				<i style={`left:${(i * 17) % 58}%;top:${(i * 37) % 90}%;animation-delay:-${i * .39}s`}></i>
-			))}
-			<svg viewBox="0 0 26 20" shape-rendering="crispEdges">
-				<path fill="#23375f" d="M12 0h1v16h-1zM0 15h26v1h-2v2H4v-1H2v-1H0z"/>
-				<path fill="#ff584c" d="M13 0h6v2h-6zM2 15h22v1H2z"/>
-				<path fill="#fff8db" d="M11 2v12H2v-2h2v-2h2V8h2V6h1V4h1V2zM14 4h1v2h1v2h2v2h1v2h2v2h-7z"/>
-				<path fill="#fff" d="M2 18h27v1H2zM18 16h12v1H18z"/>
-			</svg>
-		</div>
-		<button id="pet" type="button" aria-label="摸摸小猫" title="摸摸小猫"><span aria-hidden="true">!</span><Glyph name="heart" size={32}/></button>
-		<div class="wrap intro">
-			<h1>你好<span>，</span>我是 <em>{profileConfig.name}</em></h1>
-			<p>{profileConfig.bio}</p>
-			<div class="actions">
-				<a class="primary" href="/island/"><Glyph name="map" size={21}/>探索小岛</a>
-				<a class="primary read" href="#articles"><Glyph name="book" size={20}/>开始阅读</a>
-				{profileConfig.links.map(link => (
-					<a class:list={["social", { bilibili: link.icon === "fa7-brands:bilibili" }]}
-						href={link.url} title={link.name} aria-label={link.name}>
-						{link.icon === "fa7-brands:bilibili" ? <Glyph name="bilibili" size={24} />
-							: link.name === "RSS" ? <Glyph name="rss" size={21}/> : <Icon name={link.icon} size={24}/>}
-					</a>
-				))}
-			</div>
-		</div>
-	</section>}
+	{page.currentPage === 1 && <Stage entries={page.data.slice(0,3)}/> }
 	<section class="wrap feed" id="articles">
 		<div class="section-head">
-			<h2><Glyph name="book" size={32} />{page.currentPage === 1 ? "最新文章" : "更多文章"}</h2>
+			<h2><small>✦</small>{page.currentPage === 1 ? "最新文章" : "更多文章"}</h2>
 			<div class="switch" role="group" aria-label="文章视图">
 				<button aria-label="卡片视图" title="卡片视图" aria-pressed="true" data-layout="grid"><Glyph name="grid" size={18}/></button>
 				<button aria-label="列表视图" title="列表视图" aria-pressed="false" data-layout="list"><Glyph name="list" size={19}/></button>
 			</div>
 		</div>
 		<div class="cards">
-			{page.data.map(entry => (
+			{page.data.map((entry,i) => (
 				<a href={getPostUrlBySlug(entry.id)} class="card">
-					<div class="cover"><img src={coastCover(entry) || "/pixel/sea.webp"} alt="" width="1024" height="508" /></div>
+					<div class="cover"><b>{String(i+1).padStart(2,"0")}</b><img src={coastCover(entry) || "/stars/01.webp"} alt="" width="1024" height="508" /></div>
 					<div class="copy">
 						<PostMeta entry={entry}/>
-						<h3>{entry.data.title}</h3>
+						<h3>{entry.data.title} <span>↗</span></h3>
 						<p>{entry.data.description}</p>
 					</div>
 				</a>
@@ -72,12 +42,6 @@ const { page } = Astro.props;
 		</div>
 	</section>
 	<script>
-		const cat = document.querySelector<HTMLButtonElement>("#pet");
-		if (cat) cat.onclick = () => {
-			cat.classList.remove("happy");
-			void cat.offsetWidth; // Restart the stepped heart animation on a second tap.
-			cat.classList.add("happy");
-		};
 		const choices = document.querySelectorAll<HTMLButtonElement>("[data-layout]");
 		function layout(mode: string) {
 			document.querySelector(".cards")?.classList.toggle("list", mode === "list");
