@@ -1,0 +1,14 @@
+---
+import type { CollectionEntry } from "astro:content";
+import Glyph from "./Glyph.astro";
+import { formatDateToYYYYMMDD } from "@/utils/date-utils";
+interface Props { entry: CollectionEntry<"posts">; }
+const { entry } = Astro.props;
+const date = formatDateToYYYYMMDD(entry.data.published);
+const minutes = Math.max(1,Math.ceil((entry.body?.length || 0) / 350));
+---
+<div class="meta">
+	{entry.data.category && <span class="category">{entry.data.category}</span>}
+	<time datetime={date}><Glyph name="date" size={15}/>{date.replaceAll("-", ".")}</time>
+	<span><Glyph name="clock" size={15}/>{minutes} 分钟</span>
+</div>

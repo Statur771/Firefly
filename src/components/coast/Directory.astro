@@ -1,0 +1,74 @@
+---
+import CoastLayout from "@/layouts/CoastLayout.astro";
+import { getSortedPosts } from "@/utils/content-utils";
+import { getPostUrlBySlug, getCategoryUrl, getTagUrl } from "@/utils/url-utils";
+import { formatDateToYYYYMMDD } from "@/utils/date-utils";
+import Glyph from "./Glyph.astro";
+interface Props { mode: "归档" | "搜索" | "标签" | "分类"; }
+const {mode} = Astro.props;
+const posts = (await getSortedPosts()).sort((a,b)=>+b.data.published - +a.data.published);
+const byTag = mode === "标签";
+const directory = byTag || mode === "分类";
+const topics = new Map<string, number>();
+for (const {data} of posts) {
+	for (const item of byTag ? data.tags : [data.category || "未分类"]) {
+		topics.set(item, (topics.get(item) || 0) + 1);
+	}
+}
+---
+<CoastLayout title={mode}>
+	<section class="reading directory">
+		<h1>{mode === "归档" ? "文章归档" : mode === "搜索" ? "搜索文章" : mode}</h1>
+		{directory ? <div class="tags">
+			{Array.from(topics).map(([item,count]) => <a href={byTag ? getTagUrl(item) : getCategoryUrl(item)}>{byTag && "# "}{item} <small>{count}</small></a>)}
+		</div> : <>
+			{mode === "搜索" ? <form action="/search/" class="searchbox">
+				<Glyph name="search"/><input id="query" name="q" type="search" placeholder="搜索标题、正文或标签…" autocomplete="off" aria-label="搜索文章" />
+			</form> : <div class="tags">
+				<a href="/archive/">全部</a>
+				{Array.from(topics.keys()).map(item => <a href={getCategoryUrl(item)}>{item}</a>)}
+				<a href="/tags/">所有标签 →</a>
+			</div>}
+			<p id="matches" role="status">共 {posts.length} 篇文章</p>
+			{posts.map(({data,id,body}) =>
+				<a class="row" href={getPostUrlBySlug(id)} data-category={data.category || "未分类"} data-tags={JSON.stringify(data.tags)} data-text={mode === "搜索" && !data.password ? body : undefined}>
+					<time>{formatDateToYYYYMMDD(data.published)}</time>
+					<div><strong>{data.title}</strong><p>{data.description}</p></div>
+					<Glyph name="right"/>
+				</a>
+			)}
+		</>}
+	</section>
+	<script>
+		const params = new URLSearchParams(location.search);
+		const field = document.querySelector<HTMLInputElement>("#query");
+		const tag = params.get("tag");
+		const category = params.get("uncategorized") ? "未分类" : params.get("category");
+		const status = document.getElementById("matches");
+		const posts = document.querySelectorAll<HTMLElement>(".row");
+		for (const link of document.querySelectorAll<HTMLAnchorElement>(".tags a")) {
+			if (link.href === location.href) link.setAttribute("aria-current", "page");
+		}
+		function update() {
+			if (!status) return;
+			const query = field?.value.trim().toLowerCase() || "";
+			let count = 0;
+			for (const post of posts) {
+				const tags = JSON.parse(post.dataset.tags || "[]") as string[];
+				const text = [post.textContent, post.dataset.text, ...tags, post.dataset.category].join(" ").toLowerCase();
+				post.hidden = !!((tag && !tags.includes(tag)) || (category && category !== post.dataset.category) || !text.includes(query));
+				if (!post.hidden) count++;
+			}
+			status.textContent = (tag ? "# " + tag + " · " : "") + (count ? "共 " + count + " 篇文章" : "没有找到文章，试试其他关键词或分类。");
+		}
+		if (field) {
+			field.value = params.get("q") || "";
+			field.focus();
+			field.addEventListener("input", () => {
+				history.replaceState(null, "", field.value ? "?q=" + encodeURIComponent(field.value) : location.pathname);
+				update();
+			});
+		}
+		update();
+	</script>
+</CoastLayout>
