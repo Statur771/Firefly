@@ -1,0 +1,88 @@
+---
+import Glyph from "@/components/coast/Glyph.astro";
+import { profileConfig } from "@/config";
+import CoastLayout from "@/layouts/CoastLayout.astro";
+import { getSortedPosts } from "@/utils/content-utils";
+import { getPostUrlBySlug } from "@/utils/url-utils";
+import "@/styles/island.css";
+
+const posts = (await getSortedPosts()).map(post => getPostUrlBySlug(post.id));
+const bili = profileConfig.links.find(link => link.icon === "fa7-brands:bilibili")!;
+const stops = [
+	{
+		id: "home", icon: "home", name: "小屋", title: "红屋顶小屋",
+		line: "信箱里有一封写给你的信。拆开看看，认识一下住在海边的 Statur。",
+		action: "关于 Statur", href: "/about/", x: 33, y: 51,
+	},
+	{
+		id: "books", icon: "book", name: "书店", title: "海风书店",
+		line: "推开蓝色雨棚下的木门，技术笔记、设计随笔和写作手记都在书架上。",
+		action: "翻翻全部文章", href: "/archive/", x: 65, y: 47,
+	},
+	{
+		id: "tv", icon: "bilibili", name: "电视", title: "粉红放映室",
+		line: "转两下旋钮，雪花散开了。这里可以收到 Statur 的哔哩哔哩频道。",
+		action: "去 B 站看看", href: bili.url, x: 56, y: 67,
+	},
+	{
+		id: "boat", icon: "sail", name: "码头", title: "漂流瓶码头",
+		line: "浪花推来一个小玻璃瓶，里面藏着一篇随机挑选的文章。",
+		action: "打开漂流瓶", href: posts[0] ?? "/archive/", x: 26, y: 72,
+	},
+	{
+		id: "light", icon: "beacon", name: "灯塔", title: "星光灯塔",
+		line: "爬上最后一级台阶，整座小岛尽收眼底。拨动开关，看看另一种天色。",
+		action: "切换昼夜", href: "/pixel/island-night.webp", x: 55, y: 30,
+	},
+] as const;
+---
+<CoastLayout title="探索小岛" image="/pixel/island.webp" description="跟着红围巾小猫逛 Statur 的像素小岛，在书店、灯塔、码头之间收集五枚旅行印章。">
+	<div class="voyage wrap">
+		<div class="atlas">
+			<img class="isle-art" src="/pixel/island.webp" width="1536" height="1024" fetchpriority="high" alt="海中小岛，红屋顶的小屋和书店之间有一片开满野花的草地" />
+			<img class="isle-art moon" src="/pixel/island-night.webp" width="1536" height="1024" alt="" />
+			<span class="beam" aria-hidden="true"></span>
+			<div class="sparkles" aria-hidden="true">
+				{[[7,8],[18,12],[31,6],[88,8],[96,50],[25,89],[12,92],[74,95],[88,90],[4,60],[56,97]].map(([x,y], i) => (
+					<i style={`left:${x}%;top:${y}%;animation-delay:-${i * .47}s`}></i>
+				))}
+			</div>
+			<button type="button" class="meadow" title="种一朵花" aria-label="在草地上种花"></button>
+			{stops.map(stop => (
+				<a class="landmark" data-stop={stop.id} href={stop.href}
+					data-x={stop.x} data-y={stop.y} data-title={stop.title}
+					data-line={stop.line} data-action={stop.action}>
+					{stop.id === "tv" && <span class="screen"><Glyph name="bilibili" /></span>}
+					<span class="flag">{stop.name}</span>
+				</a>
+			))}
+			<div class="walker" aria-hidden="true"><img src={profileConfig.avatar} alt="" /></div>
+		</div>
+		<section class="passport" data-posts={JSON.stringify(posts)}>
+			<div class="pass-head">
+				<img src={profileConfig.avatar} width="48" height="48" alt=""/>
+				<h1>小岛旅行手帐<small>STATUR ISLAND</small></h1>
+			</div>
+			<div class="story" aria-live="polite" aria-atomic="true">
+				<h2>欢迎登岛！</h2>
+				<p>点一下岛上的地标，跟我去集齐五枚印章吧。轻触草地，还能种出一朵花。</p>
+				<a class="primary" id="visit" href="/archive/"><span>去书店逛逛</span><Glyph name="right" size={17}/></a>
+			</div>
+			<div class="album">
+				<div class="tally">旅行印章 <output>0 / 5</output></div>
+				<div class="stamps">
+					{stops.map(stop => (
+						<button type="button" aria-label={stop.name} title={stop.title} data-stamp={stop.id}>
+							<Glyph name={stop.icon} size={24}/>
+						</button>
+					))}
+				</div>
+				<p id="prize">集齐印章，收藏小岛夜景图</p>
+				<a id="souvenir" href="/pixel/island-night.webp" download="Statur-小岛夜景.webp" hidden><Glyph name="star" size={18}/> 保存小岛夜景图</a>
+			</div>
+		</section>
+	</div>
+	<script>
+		import "@/scripts/island";
+	</script>
+</CoastLayout>

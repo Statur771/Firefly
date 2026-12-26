@@ -57,7 +57,7 @@ img,svg {display:block;flex-shrink:0}
 .brand img {width:48px;height:48px}
 nav {position:absolute;left:50%;transform:translateX(-50%);height:100%;gap:36px}
 nav a {font-size:21px;line-height:36px;gap:7px;white-space:nowrap;position:relative}
-nav a[aria-current]::after {content:"";position:absolute;left:0;right:0;height:4px;background:#ffac29;bottom:-4px}
+nav a[aria-current]::after {content:"";position:absolute;left:0;right:0;height:4px;background:#ffac29;bottom:-3px}
 nav a:hover,.brand:hover {transform:translateY(-2px)}
 .tools {gap:11px}
 .tool,.social,.primary,.switch button {display:inline-flex;align-items:center;justify-content:center}
@@ -72,8 +72,17 @@ nav a:hover,.brand:hover {transform:translateY(-2px)}
 .hero {--cat:73.4%;position:relative;isolation:isolate;background:#21c9fa;border-bottom:3px solid var(--rim)}
 .panorama,.hero::after {position:absolute;inset:0;height:100%;width:100%;object-fit:cover;object-position:var(--cat) center;z-index:-2}
 .hero::after {content:"";z-index:-1}
-.dark .panorama {filter:hue-rotate(34deg) brightness(.75) saturate(.9)}
-.dark .hero::after {background:linear-gradient(95deg,#0d194ca8,#1a155b4a)}
+.moon {opacity:0;transition:opacity .45s}
+.dark .moon {opacity:1}
+.surf {position:absolute;left:0;bottom:16%;width:100%;height:13%;overflow:hidden;pointer-events:none;z-index:-1}
+.surf i {position:absolute;width:1.2%;height:3px;background:#fff;animation:glint 3s steps(5) infinite}
+.surf svg {position:absolute;width:clamp(32px,3vw,62px);left:0;bottom:3%;animation:sailing 42s linear infinite}
+@keyframes sailing {from {transform:translateX(36vw)} to {transform:translateX(-70px)}}
+@keyframes glint {0%,40%,100% {opacity:0;transform:scaleX(.2)} 62% {opacity:1;transform:scaleX(1.2)}}
+#pet span {position:absolute;left:48%;top:-8px;transform:translate(-50%,-100%);font:26px/29px var(--sprite);width:31px;background:var(--gold);color:#162346;border:3px solid;box-shadow:2px 2px;animation:bob 2s steps(4) infinite}
+#pet span::after {content:"";position:absolute;bottom:-8px;left:8px;width:9px;height:5px;background:#162346}
+#pet.happy span {display:none}
+@keyframes bob {50% {margin-top:-6px}}
 #pet {position:absolute;left:var(--cat);transform:translateX(-50%);top:44%;height:38%;width:8%;min-width:66px}
 #pet svg {position:absolute;left:50%;top:0;opacity:0;transform:translate(-50%,-115%);color:#ff4958;filter:drop-shadow(2px 2px #1b2544) drop-shadow(-2px -2px #1b2544)}
 #pet.happy svg {animation:pet 1.2s steps(9)}
@@ -103,7 +112,14 @@ nav a:hover,.brand:hover {transform:translateY(-2px)}
 .dark .intro p {color:#fffcef;text-shadow:1px 2px #142447}
 .actions {gap:16px}
 .primary,.social {height:48px;border:3px solid #182245;box-shadow:inset 0 3px #fff9,inset 0 -4px #14285526,3px 4px #182245;color:#182245}
-.primary {gap:10px;background:var(--gold);padding:0 22px;font-size:22px}
+.primary {gap:10px;background:var(--gold);padding:0 17px;font-size:22px;white-space:nowrap}
+.read {background:#fffef2}
+@media(min-width:701px) and (max-width:1120px) {
+	.actions {gap:11px}
+	.actions .primary {padding:0 10px;font-size:18px;gap:7px}
+	.social {width:43px}
+	nav {gap:20px}
+}
 .social {width:48px;background:#fffef2}
 .social.bilibili {background:#ffb9d3}
 .primary:hover,.social:hover {transform:translate(-1px,-2px);background:#ffe677;color:#182245}
@@ -192,6 +208,7 @@ nav a:hover,.brand:hover {transform:translateY(-2px)}
 	.intro p {font-size:18px;margin:12px 0 18px}
 	nav {gap:24px}
 	nav a svg {display:none}
+	nav {position:static;transform:none;height:auto;gap:clamp(15px,2.3vw,21px)}
 }
 @media(max-width:700px) {
 	.bar {height:60px}
@@ -200,17 +217,18 @@ nav a:hover,.brand:hover {transform:translateY(-2px)}
 	.tools {gap:4px}
 	.divider,nav {display:none}
 	#menu {display:inline-flex}
-	nav.open {display:flex;justify-content:space-evenly;top:100%;width:100%;gap:0;background:var(--paper);border-bottom:3px solid var(--rim)}
+	nav.open {height:58px;position:absolute;left:0;transform:none;display:flex;justify-content:space-evenly;top:100%;width:100%;gap:0;background:var(--paper);border-bottom:3px solid var(--rim)}
 	.hero {background:#08baf6}
 	.panorama {height:276px;top:auto;mask-image:linear-gradient(transparent,#000 22%)}
 	#pet {top:auto;bottom:46px;height:106px}
-	.dark .hero {background:#16327c}
+	.dark .hero {background:linear-gradient(#010633,#052299)}
+	.surf {bottom:45px;height:36px}
 	.dark .hero::after {background:linear-gradient(#0b233b65,transparent)}
 	.intro {min-height:438px;justify-content:flex-start;padding:38px 0 0 1%}
 	.intro h1 {font-size:clamp(28px,9.1vw,49px)}
 	.intro p {margin:15px 0 20px;font-size:clamp(14px,4.5vw,20px)}
 	.primary,.social {height:42px;font-size:19px}
-	.primary {padding:0 15px;gap:6px}
+	.primary {padding:0 10px;gap:6px}
 	.social {width:42px}
 	.actions {gap:13px}
 	.feed {padding:26px 0 35px}
@@ -236,12 +254,25 @@ nav a:hover,.brand:hover {transform:translateY(-2px)}
 	.row svg {display:none}
 	.foot {font-size:12px}
 }
+@media(max-width:500px) {
+	.actions .social:not(.bilibili) {display:none}
+	.intro {min-height:453px}
+}
 @media(max-width:360px) {
 	.actions {gap:9px}
 	.actions .primary {padding:0 8px;font-size:17px}
+}
+@media(prefers-reduced-motion:no-preference) {
+	@view-transition {navigation:auto}
+	::view-transition-old(root) {animation:depart .18s ease-in both}
+	::view-transition-new(root) {animation:arrive .24s ease-out both}
+	@keyframes depart {to {opacity:0}}
+	@keyframes arrive {from {opacity:0;transform:translateY(6px)}}
 }
 @media(prefers-reduced-motion:reduce) {
 	:root {scroll-behavior:auto}
 	* {transition:none!important}
 	#pet.happy svg {animation:none;opacity:1}
+	.surf,#pet span {animation:none}
+	.surf {display:none}
 }

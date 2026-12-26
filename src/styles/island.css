@@ -1,0 +1,124 @@
+.voyage {
+	width:min(1320px,93%);
+	display:grid;
+	grid-template-columns:minmax(0,1fr) clamp(310px,25vw,368px);
+	align-items:center;
+	gap:clamp(20px,2.2vw,36px);
+	margin:clamp(28px,4vw,70px) auto;
+	font-family:var(--sprite);
+}
+.atlas,.passport {
+	border:3px solid var(--rim);
+	box-shadow:5px 5px var(--shade);
+	background:var(--paper);
+}
+.atlas {position:relative;isolation:isolate;aspect-ratio:3/2;background:#0e97d1;container-type:inline-size;overflow:hidden}
+.isle-art,.sparkles {width:100%;height:100%;position:absolute;inset:0;pointer-events:none;user-select:none}
+.beam {position:absolute;left:45.6%;top:7%;width:7%;aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(#ffffba,#ffcc4955,transparent 70%);animation:blink 3.8s ease-in-out infinite}
+@keyframes blink {0%,50%,100%{opacity:.08} 75%{opacity:.95}}
+.sparkles i {position:absolute;width:1.5%;aspect-ratio:1;background:#fffedd;clip-path:polygon(40% 0,60% 0,60% 37%,100% 37%,100% 60%,60% 60%,60% 100%,40% 100%,40% 60%,0 60%,0 37%,40% 37%);animation:blink 3s steps(4) infinite}
+.landmark,.walker,.meadow {position:absolute}
+.landmark {display:flex;justify-content:center;align-items:flex-end;min-height:44px;min-width:44px;outline-offset:0}
+.landmark[data-stop=light] {left:39.5%;top:1%;width:12%;height:20%}
+.landmark[data-stop=home] {left:12%;top:26%;width:20%;height:25%}
+.landmark[data-stop=books] {left:65%;top:12%;width:24%;height:29%}
+.landmark[data-stop=tv] {left:60%;top:51%;width:18%;height:24%}
+.landmark[data-stop=boat] {left:5%;top:64%;width:18%;height:21%}
+.screen {position:absolute;left:24%;top:47%;width:30%;color:#fbb8d7;transform:rotate(4deg)}
+.screen svg {width:100%;height:auto}
+.selected .screen {color:#fff;filter:drop-shadow(0 0 6px #ff80cc)}
+.flag {
+	position:relative;
+	display:flex;
+	align-items:center;
+	gap:6px;
+	font-size:clamp(14px,2.2cqw,22px);
+	line-height:1.2;
+	padding:4px 10px;
+	background:#fffbe7;
+	border:2px solid #182345;
+	color:#182345;
+	box-shadow:2px 2px #182345, inset 0 -3px #e2dece;
+	white-space:nowrap;
+	transform:translateY(45%);
+	transition:transform .2s steps(3);
+}
+.flag::before {content:"";width:.44em;aspect-ratio:1;background:#fe6245;border:1px solid #182345}
+.landmark:is(:hover,:focus-visible,.selected) .flag {background:#ffda57;box-shadow:2px 2px #182345,inset 0 -3px #eba139;transform:translateY(25%)}
+.selected .flag::before {background:#1d9455}
+.walker {left:50%;top:51%;width:9%;transform:translate(-50%,-65%);pointer-events:none;transition:top .56s steps(18),left .56s steps(18);filter:drop-shadow(0 3px 0 #0006)}
+.walker img {width:100%;height:auto;animation:idle 2s steps(3) infinite}
+@keyframes idle {50% {transform:translateY(-5%)}}
+.meadow {left:37%;top:34%;width:23%;height:29%;cursor:crosshair}
+.meadow i {position:absolute;width:clamp(3px,.65cqw,8px);aspect-ratio:1;background:#ff9d28;pointer-events:none;animation:sprout .48s steps(6);transform-origin:bottom}
+.meadow i::before,.meadow i::after {content:"";position:absolute;inset:0}
+.meadow i::before {box-shadow:0 -1em 0 currentColor,0 1em currentColor,-1em 0 currentColor,1em 0 currentColor;font-size:clamp(3px,.65cqw,8px)}
+.meadow i::after {background:#176532;top:200%;height:200%;box-shadow:4px 1px #70be30}
+@keyframes sprout {from {transform:translateY(12px) scale(.1)} 70% {transform:translateY(-3px) scale(1.2)}}
+.passport {position:relative;padding:clamp(18px,1.75vw,30px)}
+.pass-head,.tally,.stamps,#souvenir {display:flex;align-items:center}
+.pass-head {gap:14px;margin-bottom:21px}
+.pass-head img {width:52px;height:52px}
+.pass-head h1,.story h2 {font-weight:400;line-height:1.3;text-shadow:1px 0 currentColor}
+.pass-head h1 {font-size:26px}
+.pass-head small {display:block;font-size:14px;letter-spacing:3px;color:var(--accent);text-shadow:none;margin-top:4px}
+.story {padding:22px 0 24px;border-block:2px dashed var(--line)}
+.story h2 {font-size:24px}
+.story p {font:16px/1.8 "Microsoft YaHei",sans-serif;color:var(--body);min-height:5.4em;margin:12px 0 17px}
+.story .primary {font-size:19px;height:43px;width:calc(100% - 3px)}
+.album {padding-top:18px}
+.tally,.stamps {justify-content:space-between;font-size:20px}
+.tally output {color:var(--accent)}
+.stamps {margin:12px 0 14px;gap:6px}
+.stamps button {
+	width:min(18%,49px);
+	aspect-ratio:1;
+	display:grid;
+	place-items:center;
+	color:var(--muted);
+	border:2px dashed var(--line);
+}
+.stamps svg {max-width:75%}
+.stamps button:not(.collected) svg {filter:grayscale(1);opacity:.8}
+.stamps button:hover {background:var(--wash)}
+.stamps .collected {background:#b9e8ff;color:#172345;border:2px solid #182345;box-shadow:2px 2px #182345;animation:sprout .3s steps(4)}
+.stamps .collected:nth-child(2) {background:#a6efbf}
+.stamps .collected:nth-child(3) {background:#ffb9d3}
+.stamps .collected:nth-child(4) {background:#e1cdff}
+.stamps .collected:nth-child(5) {background:#ffdf77}
+#prize,#souvenir {font-size:16px;line-height:24px}
+#prize {color:var(--muted)}
+#souvenir {color:var(--accent);gap:7px;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:1000px) {
+	.voyage {width:min(94%,800px);grid-template-columns:1fr;margin:24px auto}
+	.passport {display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+	.pass-head {margin:0}
+	.story {grid-row:1/3;grid-column:2;padding:0 0 0 22px;border:none;border-left:2px dashed var(--line)}
+	.story p {margin:8px 0 12px}
+	.album {padding-top:10px}
+}
+@media(max-width:610px) {
+	.voyage {margin:18px auto 26px;gap:16px;width:93%}
+	.atlas,.passport {box-shadow:3px 3px var(--shade)}
+	.passport {display:block;padding:16px}
+	.pass-head {gap:10px;margin-bottom:12px}
+	.pass-head img {width:34px;height:34px}
+	.pass-head h1 {font-size:20px}
+	.pass-head small {display:none}
+	.story {border:0;border-block:2px dashed var(--line);padding:12px 0 16px}
+	.story h2 {font-size:21px}
+	.story p {font-size:14px;min-height:3.6em;margin:7px 0 12px}
+	.story .primary {font-size:18px;height:42px}
+	.tally {font-size:18px}
+	.stamps {margin:8px 0 12px}
+	.stamps button {width:44px}
+	.flag {font-size:14px;gap:0;padding:3px 6px}
+	.flag::before {display:none}
+	.landmark[data-stop=tv] {height:29%}
+	.landmark[data-stop=tv] .screen {top:39%}
+	.landmark.selected .flag {transform:translateY(43%)}
+	.walker {width:11%}
+}
+@media(prefers-reduced-motion:reduce) {
+	.atlas *,.stamps .collected {animation:none!important;transition:none!important}
+}

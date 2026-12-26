@@ -16,12 +16,25 @@ const { page } = Astro.props;
 <CoastLayout title={page.currentPage > 1 ? "文章 · 第 " + page.currentPage + " 页" : undefined}>
 	{page.currentPage === 1 && <section class="hero">
 		<img class="panorama" src="/pixel/sea.webp" alt="" width="2172" height="724" fetchpriority="high" />
-		<button id="pet" type="button" aria-label="摸摸小猫" title="摸摸小猫"><Glyph name="heart" size={32}/></button>
+		<img class="panorama moon" src="/pixel/moon.webp" alt="" width="2172" height="724" />
+		<div class="surf" aria-hidden="true">
+			{Array.from({ length: 21 }, (_, i) => (
+				<i style={`left:${(i * 17) % 58}%;top:${(i * 37) % 90}%;animation-delay:-${i * .39}s`}></i>
+			))}
+			<svg viewBox="0 0 26 20" shape-rendering="crispEdges">
+				<path fill="#23375f" d="M12 0h1v16h-1zM0 15h26v1h-2v2H4v-1H2v-1H0z"/>
+				<path fill="#ff584c" d="M13 0h6v2h-6zM2 15h22v1H2z"/>
+				<path fill="#fff8db" d="M11 2v12H2v-2h2v-2h2V8h2V6h1V4h1V2zM14 4h1v2h1v2h2v2h1v2h2v2h-7z"/>
+				<path fill="#fff" d="M2 18h27v1H2zM18 16h12v1H18z"/>
+			</svg>
+		</div>
+		<button id="pet" type="button" aria-label="摸摸小猫" title="摸摸小猫"><span aria-hidden="true">!</span><Glyph name="heart" size={32}/></button>
 		<div class="wrap intro">
 			<h1>你好<span>，</span>我是 <em>{profileConfig.name}</em></h1>
 			<p>{profileConfig.bio}</p>
 			<div class="actions">
-				<a class="primary" href="#articles"><Glyph name="play" size={18}/>开始阅读</a>
+				<a class="primary" href="/island/"><Glyph name="map" size={21}/>探索小岛</a>
+				<a class="primary read" href="#articles"><Glyph name="book" size={20}/>开始阅读</a>
 				{profileConfig.links.map(link => (
 					<a class:list={["social", { bilibili: link.icon === "fa7-brands:bilibili" }]}
 						href={link.url} title={link.name} aria-label={link.name}>
