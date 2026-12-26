@@ -1,0 +1,111 @@
+html.studio {--signal:#ff6946;--precision:"Consolas","Courier New",monospace}
+.studio.dark {--bg:#090b10;--accent:#ff906c;--hot:#ff906c}
+.studio .brand {font:900 21px Arial,sans-serif;letter-spacing:-1px;text-transform:uppercase}
+.studio .brand img {width:27px;height:27px;filter:grayscale(1)}
+.studio nav a {font-weight:400;font-size:14px}
+.studio .local {font:12px var(--precision);letter-spacing:1px}
+.studio .local::before {content:"";display:inline-block;width:6px;height:6px;background:var(--signal);margin-right:10px}
+.studio .bar,.front .track {position:relative}
+.studio .bar::after,.atlas .track::before {content:"";position:absolute;inset:auto -5px -5px;height:10px;pointer-events:none;background:linear-gradient(#aaa,#aaa) left center/10px 1px,linear-gradient(#aaa,#aaa) 5px center/1px 10px,linear-gradient(#aaa,#aaa) right center/10px 1px,linear-gradient(#aaa,#aaa) calc(100% - 5px) center/1px 10px;background-repeat:no-repeat}
+.atlas .track::before {top:-6px}
+.stage.atlas {min-height:clamp(760px,100svh,1220px);background:radial-gradient(ellipse at 70% 49%,#192235,transparent 56%),#06080d;--dial:min(52vw,74svh,900px)}
+.atlas .instrument {position:absolute;left:70%;top:49%;width:var(--dial);aspect-ratio:1;translate:-50% -50%;color:#d9e2f0bd;pointer-events:none}
+.instrument svg {width:100%;overflow:visible}
+.instrument text {font:10px var(--precision);letter-spacing:1px;paint-order:stroke;stroke:#050914;stroke-width:2px}
+.needle {transition:transform 1.3s cubic-bezier(.2,.8,.2,1)}
+.atlas .identity {padding:22px 0;width:min(39vw,550px)}
+.atlas .eyebrow {font:500 13px var(--sprite);letter-spacing:4px;color:#f2f1ee;gap:15px}
+.atlas .eyebrow b {width:34px;height:4px;background:var(--signal)}
+.atlas .eyebrow .shine {background-image:linear-gradient(120deg,#c5c9d1 42%,white 50%,#c5c9d1 58%)}
+.atlas .identity h1 {font:1000 clamp(82px,min(9vw,14svh),170px)/.83 "Arial Black",Arial,sans-serif;letter-spacing:-.052em;margin:.24em 0 .36em -.05em;color:#f4f3ee}
+.atlas .identity h1 span {display:block;width:max-content}
+.atlas h1 i {display:inline-block;background:var(--signal);width:.145em;height:.145em;margin-left:.085em}
+.atlas .feature a {display:block;max-width:415px;letter-spacing:0}
+.atlas .feature a[hidden] {display:none}
+.atlas .feature small {display:flex;align-items:center;gap:14px;font:12px var(--precision);letter-spacing:1px;padding:0;border:0;color:#b8c2d1}
+.atlas .feature small::before {content:"";width:26px;height:12px;background:repeating-linear-gradient(-60deg,#aeb6c5 0 1px,transparent 1px 4px)}
+.atlas .feature strong {display:block;margin-top:14px;font:600 clamp(20px,1.65vw,30px)/1.45 var(--sprite)}
+.atlas .feature em {color:var(--signal);font:1em Arial;white-space:nowrap}
+.atlas .feature a:hover {color:#ff957d}
+.atlas .feature p {font:14px/1.9 var(--sprite);color:#b1b8c8;letter-spacing:.03em;margin:12px 0 0;max-width:26em}
+.atlas .steps button {background:none;color:white;letter-spacing:1px;font:13px var(--sprite);display:flex;align-items:center;gap:6px}
+.atlas .steps button span {display:grid;border:0;background:none;box-shadow:none}
+.atlas .steps button span::before {content:"";width:7px;height:7px;border-radius:50%;background:white;box-shadow:0 0 6px white,0 0 17px 5px #86adff}
+.atlas .steps button span::after {content:"";position:absolute;inset:10px;border:1px solid #e1ecff99;border-radius:50%;animation:none;transition:inset .4s}
+.atlas .steps button b {font-weight:500;text-shadow:0 1px 5px black,0 1px 8px black;background:linear-gradient(90deg,#090e19b0,transparent);padding:4px 8px;border-left:1px solid currentColor}
+.atlas .steps button:is(:hover,[aria-pressed=true]) span::after {inset:3px;border:1px dashed var(--signal);animation:spin 17s linear infinite}
+.atlas .steps button:is(:hover,[aria-pressed=true]) span::before {background:#fff7ea;box-shadow:0 0 6px #fff,0 0 12px 6px #ff6039}
+.atlas .steps button[aria-pressed=true] b {border-color:var(--signal);color:#ffb79e}
+.atlas .steps button:nth-child(1){left:51%;top:52%}
+.atlas .steps button:nth-child(2){left:73%;top:29%}
+.atlas .steps button:nth-child(3){left:80%;top:67%}
+.atlas .steps button:nth-child(4){left:52%;top:32%}
+.atlas .steps button:nth-child(5){left:61%;top:74%}
+.atlas .steps button:nth-child(6){left:85%;top:46%}
+.atlas .track {min-height:84px;gap:30px}
+.atlas .go {margin:0}
+.front .atlas .go .primary {font:14px var(--sprite);letter-spacing:2px;padding:0;height:44px;background:none;color:white;box-shadow:none}
+.front .atlas .go .primary:hover,.atlas .transit button:hover {color:var(--signal);background:none}
+.atlas .current {font:13px var(--precision);color:#f4f2ed;white-space:nowrap}
+.timeline {display:flex;align-items:center;overflow-x:auto;max-width:36vw;scrollbar-width:thin}
+.timeline button {width:50px;flex-shrink:0;height:40px;background:repeating-linear-gradient(90deg,#898f9a 0 1px,transparent 1px 5px) left center/100% 5px no-repeat}
+.timeline button::before {content:"";display:block;height:15px;width:1px;margin:auto;background:#ddd}
+.timeline button:is(:hover,[aria-pressed=true])::before {background:var(--signal);height:25px;width:3px}
+.atlas .transit {gap:2px}
+.atlas .transit button {border:0;border-radius:0}
+.atlas .gesture {font-family:var(--sprite)!important}
+.studio .return-map {display:inline-block;font:13px var(--sprite);color:var(--muted);margin-bottom:22px}
+.studio .chronology .row {position:relative;border-left:1px solid var(--line);padding-left:23px}
+.chronology .row::before {content:"";position:absolute;left:-4px;top:50%;width:7px;height:7px;background:var(--accent);border-radius:50%}
+@media(max-width:1000px){.atlas .transit {margin-left:auto}.atlas .steps button {font-size:12px}}
+@media(max-width:800px){
+	.stage.atlas {min-height:clamp(760px,100svh,1000px);--dial:min(103vw,49svh,470px)}
+	.atlas .instrument,.atlas .sky,.stage.atlas:has(.live)::before {left:50%;top:45%}
+	.atlas .board {position:static}
+	.atlas .identity {position:static;text-align:left;width:100%;padding:24px 0 0}
+	.atlas .identity h1 {font-size:clamp(38px,12vw,67px);margin-top:12px}
+	.atlas .identity h1 span {display:inline-block}
+	.atlas .identity h1 span+span {margin-left:.09em}
+	.atlas .eyebrow {justify-content:start;font-size:10px;letter-spacing:3px}
+	.atlas .eyebrow b {display:block;height:2px;width:19px}
+	.atlas .feature {position:absolute;bottom:82px;left:5.5%;right:5.5%}
+	.atlas .feature strong {margin-top:6px;font-size:clamp(17px,4.8vw,22px)}
+	.atlas .feature p {margin-top:5px;font-size:13px;line-height:1.65;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+	.atlas .steps button:nth-child(1){left:12%;top:46%}
+	.atlas .steps button:nth-child(2){left:54%;top:31%}
+	.atlas .steps button:nth-child(3){left:59%;top:57%}
+	.atlas .steps button:nth-child(4){left:8%;top:34%}
+	.atlas .steps button:nth-child(5){left:14%;top:60%}
+	.atlas .steps button:nth-child(6){left:68%;top:42%}
+	.atlas .steps button {gap:0;letter-spacing:0}
+	.atlas .steps button b {padding:4px}
+	.atlas .track {display:flex;min-height:64px;gap:10px;padding:0}
+	.atlas .timeline {display:none}
+	.atlas .current {font-size:11px}
+	.atlas .transit button {width:34px}
+	.front .atlas .go .primary {font-size:12px;letter-spacing:1px}
+}
+@media(prefers-reduced-motion:reduce){.atlas .steps button span::after,.atlas .shine {animation:none!important}.needle {transition:none}}
+
+.atlas #galaxy,.atlas #cosmos {transform-origin:70% 49%}
+@media(max-width:800px){.atlas #galaxy,.atlas #cosmos {transform-origin:50% 45%}}
+@media(prefers-reduced-motion:no-preference){
+	.departing :is(#galaxy,#cosmos,.sky) {animation:dive .55s cubic-bezier(.75,0,.9,.5) forwards}
+	.departing :is(.identity,.instrument,.steps,.track) {opacity:0;transition:opacity .32s}
+	@keyframes dive {to {scale:3;opacity:.4}}
+}
+
+.atlas .feature p {text-wrap:pretty}
+.atlas .feature strong {text-wrap:balance}
+.atlas .steps button span::after {pointer-events:none}
+.atlas .steps button b {background:linear-gradient(90deg,#090e19c9,#090e1940 85%,transparent)}
+.atlas .steps button[aria-pressed=true] b {color:#ffbda3}
+@media(min-width:801px) and (max-width:1100px) {
+	.atlas .identity h1 {font-size:8.7vw}
+	.atlas .steps button:nth-child(6){left:81%}
+}
+@media(max-width:800px){
+	.stage.atlas {--dial:min(96vw,47svh,470px)}
+	.atlas .steps button:nth-child(6){left:63%}
+	.atlas .sky {width:min(210vw,110svh)}
+}

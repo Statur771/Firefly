@@ -24,8 +24,8 @@ void main() {
  float phase=seed.y+drift;
  float ridge=.145*time+clock.y-3.6*log(r+.126);
  float density=sin(2.*phase);
- float a=ridge+phase-.43*density;
- float scatter=seed.z*(.052+.24*r);
+ float a=ridge+phase-.482*density;
+ float scatter=seed.z*(.029+.17*r);
  float hand=step(.84,seed.w);
  a+=scatter+.048*sin(37.*r+seed.z*2.)+hand*density*.68;
  float height=seed.z*(.011+.029*r)+.012*sin(4.*a+time);
@@ -44,11 +44,12 @@ void main() {
  float brightness=fract(seed.w*73.9);
  float rare=pow(brightness,18.);
  float glow=step(.984,brightness);
- gl_PointSize=(1.48+1.6*rare+glow*3.0+2.*pull*affected)*view.w;
- float lum=(.11+.76*brightness*brightness)*(.83+.17*sin(3.*time+seed.y*19.));
+ gl_PointSize=(1.35+1.3*rare+glow*2.3+2.*pull*affected)*view.w;
+ float lum=(.056+.54*brightness*brightness)*(.83+.17*sin(3.*time+seed.y*19.));
  lum*=1.-smoothstep(.32,.87,r);
- vec3 ice=mix(vec3(.43,.63,1.),vec3(.85,.9,1.),fract(seed.w*199.));
- vec3 color=mix(vec3(1.,.86,.62),ice,smoothstep(.06,.31,r));
+ lum*=.72+.28*sin(54.*r+3.*a+2.*sin(a*4.)+seed.z);
+ vec3 ice=mix(vec3(.39,.58,.94),vec3(.85,.9,1.),fract(seed.w*199.));
+ vec3 color=mix(vec3(1.,.76,.56),ice,smoothstep(.06,.31,r));
  light=color*lum*(1.+pull*affected*3.);
 }
 `;
@@ -135,12 +136,12 @@ export function galaxy(el: HTMLCanvasElement): Draw | undefined {
 		el.classList.remove("live");
 		}
 		gl.clear(gl.COLOR_BUFFER_BIT);
-		const radius = mobile ? Math.min(460, w * 0.84) : Math.min(820, w * 0.47);
+		const radius = mobile ? Math.min(h * 0.44, w * 0.93) : Math.min(890, w * 0.51, h * 0.79);
 		gl.uniform2f(size, w, h);
 		gl.uniform4f(
 			view,
 			w * (mobile ? 0.5 : 0.7),
-			h * (mobile ? 0.63 : 0.49),
+			h * (mobile ? 0.45 : 0.49),
 			radius,
 			Math.min(2, scale) * Math.min(1.65, Math.max(0.9, radius / 465)),
 		);
@@ -153,7 +154,7 @@ export function galaxy(el: HTMLCanvasElement): Draw | undefined {
 		try {
 			gl.readPixels(
 				Math.floor(el.width * (mobile ? 0.5 : 0.7)) - 4,
-				Math.floor(el.height * (mobile ? 0.37 : 0.51)) - 4,
+				Math.floor(el.height * (mobile ? 0.55 : 0.51)) - 4,
 				8, 8, gl.RGBA, gl.UNSIGNED_BYTE, core,
 			);
 		} catch {

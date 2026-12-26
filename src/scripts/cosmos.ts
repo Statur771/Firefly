@@ -3,7 +3,10 @@ const stage = document.querySelector<HTMLElement>(".stage")!;
 const canvas = document.querySelector<HTMLCanvasElement>("#cosmos")!;
 const ctx = canvas.getContext("2d")!;
 const stars = [...document.querySelectorAll<HTMLButtonElement>("[data-form]")];
-const pages = document.querySelectorAll<HTMLElement>(".feature a");
+const pages = [...document.querySelectorAll<HTMLElement>(".feature a")];
+const marks = [...document.querySelectorAll<HTMLButtonElement>(".timeline button")];
+const needle = document.querySelector<SVGElement>(".needle")!;
+const group = (i:number) => Number(pages[i]?.dataset.group);
 const toggle = document.querySelector<HTMLButtonElement>("#motion")!;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const sky = document.querySelector<HTMLElement>(".sky")!;
@@ -44,7 +47,7 @@ function render() {
 		turn + mx * 0.004,
 		inc + my * 0.003,
 		t - flash,
-		nodes[active],
+		nodes[group(active)],
 	);
 	ctx.clearRect(0, 0, w, h);
 	ctx.fillStyle = "#e7efff";
@@ -69,7 +72,8 @@ function render() {
 		}
 	}
 	ctx.globalAlpha = 1;
-	ctx.strokeStyle = "#e1eaff55";
+	ctx.strokeStyle = "#d5e1fe35";
+	ctx.setLineDash([2,5]);
 	ctx.lineWidth = 0.8;
 	for (let i = 0; i < nodes.length; i++) {
 		const [x, y] = nodes[i],
@@ -84,13 +88,14 @@ function render() {
 		ctx.beginPath();
 		ctx.arc(X, Y, 1.7, 0, Math.PI * 2);
 		ctx.fill();
-		if (i === active) {
+		if (i === group(active)) {
 			const f = (t * 0.26) % 1;
 			ctx.beginPath();
 			ctx.arc(x + (X - x) * f, y + (Y - y) * f, 1.5, 0, Math.PI * 2);
 			ctx.fill();
 		}
 	}
+	ctx.setLineDash([]);
 	const streak = t % 9;
 	if (!paused && streak < 1.3) {
 		const x = w * (0.87 - streak * 0.35),
@@ -107,6 +112,15 @@ function render() {
 		ctx.globalAlpha = 1;
 	}
 }
+function pointNeedle() {
+	const target = nodes[group(active)];
+	if (!target) return;
+	const dial = needle.ownerSVGElement!.getBoundingClientRect();
+	const box = canvas.getBoundingClientRect();
+	const x = target[0] + box.left - dial.left - dial.width / 2;
+	const y = target[1] + box.top - dial.top - dial.height / 2;
+	needle.style.transform = "rotate(" + Math.atan2(x,-y) + "rad)";
+}
 function resize() {
 	w = canvas.clientWidth;
 	h = canvas.clientHeight;
@@ -119,6 +133,7 @@ function resize() {
 		const r = node.querySelector("span")!.getBoundingClientRect();
 		return [r.x - bounds.x + r.width / 2, r.y - bounds.y + r.height / 2];
 	});
+	pointNeedle();
 	render();
 }
 function tick(now: number) {
@@ -141,17 +156,22 @@ function wake() {
 }
 function select(i: number) {
 	if (nodes.length && !paused) flash = t;
-	active = (i + stars.length) % stars.length;
-	stars.forEach((s, j) => {
-		s.setAttribute("aria-pressed", String(active === j));
-		pages[j].hidden = j !== active;
+	active = (i + pages.length) % pages.length;
+	const selected = group(active);
+	stars.forEach((s, j) => s.setAttribute("aria-pressed", String(selected === j)));
+	pages.forEach((page, j) => {
+		page.hidden = j !== active;
+		marks[j].setAttribute("aria-pressed", String(j === active));
 	});
+	pointNeedle();
+	const strip = marks[active].parentElement!;
+	strip.scrollLeft = marks[active].offsetLeft - marks[0].offsetLeft - strip.clientWidth / 2 + 25;
 	stage.querySelector(".current")!.textContent =
-		"0" + (active + 1) + " / 0" + stars.length;
-	document.querySelector<HTMLElement>("#galaxy")!.style.filter =
-		sky.style.filter = ["none", "hue-rotate(-29deg)", "hue-rotate(32deg)"][
-			active
-		];
+		String(active+1).padStart(2,"0")+" / "+String(pages.length).padStart(2,"0");
+	if (!paused) {
+		angle = selected * 1.1;
+		pitch = [0.57, 0.89, 0.38][selected % 3];
+	}
 	render();
 }
 function pause(value: boolean) {
@@ -162,7 +182,12 @@ function pause(value: boolean) {
 	render();
 	wake();
 }
-stars.forEach((s, i) => (s.onclick = () => select(i)));
+marks.forEach((mark,i) => mark.onclick = () => select(i));
+stars.forEach((s,i) => s.onclick = () => {
+	if (group(active) === i && pages.filter((_,j)=>group(j)===i).length===1) { pages[active].click(); return; }
+	const next = pages.findIndex((_,j) => j > active && group(j) === i);
+	select(next < 0 ? pages.findIndex((_,j) => group(j) === i) : next);
+});
 document.querySelector<HTMLButtonElement>("#previous")!.onclick = () =>
 	select(active - 1);
 document.querySelector<HTMLButtonElement>("#next")!.onclick = () =>
@@ -213,6 +238,62 @@ new IntersectionObserver(([entry]) => {
 }).observe(stage);
 document.addEventListener("visibilitychange", wake);
 pause(paused);
-if (stars.length) select(0);
+let initial = 0;
+try {
+	const path = sessionStorage.getItem("sky-article");
+	initial = Math.max(0, pages.findIndex(a=>a.getAttribute("href")===path));
+	sessionStorage.removeItem("sky-article");
+} catch {}
+if (pages.length) select(initial);
+
+// Project streaks from the core only during navigation, without another canvas.
+function travel(inbound:boolean) {
+	const start = performance.now();
+	function draw(now:number) {
+		if (paused || reduce.matches || document.hidden) return;
+		const progress = Math.min(1,(now-start)/(inbound ? 720 : 480));
+		const zoom = inbound ? 1-progress : progress;
+		const cx = w * (w <= 800 ? .5 : .7);
+		const cy = h * (w <= 800 ? .45 : .49);
+		render();
+		ctx.strokeStyle = "#d7e4ff";
+		for (const star of dust.slice(0,450)) {
+			const x = star.x*w-cx, y = star.y*h-cy;
+			const k = .18 + zoom*zoom*(1+star.d);
+			ctx.globalAlpha = Math.sin(progress*Math.PI)*(.2+star.d*.68);
+			ctx.beginPath();
+			ctx.moveTo(cx+x*k,cy+y*k);
+			ctx.lineTo(cx+x*k*(1+zoom*.43),cy+y*k*(1+zoom*.43));
+			ctx.stroke();
+		}
+		ctx.globalAlpha = 1;
+		if (progress<1) requestAnimationFrame(draw);
+	}
+	requestAnimationFrame(draw);
+}
+function arrive() {
+	stage.classList.remove("departing");
+	if (paused || !visible || reduce.matches) return;
+	travel(true);
+	for (const layer of stage.querySelectorAll("#galaxy.live, #cosmos, .sky")) {
+		layer.animate([{scale:"1.65",opacity:0},{scale:"1",opacity:1}],{duration:780,easing:"cubic-bezier(.2,.8,.2,1)"});
+	}
+}
+if (initial || document.referrer.startsWith(location.origin+"/posts/")) arrive();
+window.addEventListener("pageshow", event => {
+	if(event.persisted) { arrive(); resize(); wake(); }
+});
+stage.querySelectorAll<HTMLAnchorElement>(".feature a").forEach((link) => {
+	link.addEventListener("click",event=>{
+		if(event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || event.button) return;
+		try {sessionStorage.setItem("sky-article",link.getAttribute("href")!)} catch {}
+		if (paused || reduce.matches) return;
+		event.preventDefault();
+		if(stage.classList.contains("departing")) return;
+		stage.classList.add("departing");
+		travel(false);
+		window.setTimeout(()=>location.assign(link.href),480);
+	});
+});
 document.fonts.ready.then(resize);
 export {};

@@ -20,6 +20,7 @@ const cover = coastCover(entry);
 <CoastLayout title={title} description={description || title} image={cover} article>
 	<article class="reading" data-pagefind-body={password ? undefined : ""}>
 		<KatexManager />
+		<a class="return-map" href="/">←　返回星图</a>
 		<PostMeta entry={entry}/>
 		<h1>{title}</h1>
 		<div class="byline"><img width="30" height="30" src="/mark.svg" alt=""/>{author || profileConfig.name}</div>

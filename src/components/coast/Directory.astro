@@ -17,7 +17,7 @@ for (const {data} of posts) {
 }
 ---
 <CoastLayout title={mode}>
-	<section class="reading directory">
+	<section class:list={["reading","directory",{chronology:mode==="归档"}]}>
 		<h1>{mode === "归档" ? "文章归档" : mode === "搜索" ? "搜索文章" : mode}</h1>
 		{directory ? <div class="tags">
 			{Array.from(topics).map(([item,count]) => <a href={byTag ? getTagUrl(item) : getCategoryUrl(item)}>{byTag && "# "}{item} <small>{count}</small></a>)}

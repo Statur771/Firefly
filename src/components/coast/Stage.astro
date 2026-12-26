@@ -1,37 +1,58 @@
 ---
-import type { CollectionEntry } from "astro:content";
+import { getSortedPosts } from "@/utils/content-utils";
 import { getPostUrlBySlug } from "@/utils/url-utils";
-import { profileConfig } from "@/config";
-interface Props { entries:CollectionEntry<"posts">[] }
-const {entries}=Astro.props;
-const forms=["启明","天河","织女"];
+import { formatDateToYYYYMMDD } from "@/utils/date-utils";
+const entries = (await getSortedPosts()).sort((a,b)=>+b.data.published - +a.data.published);
+const categories = [...new Set(entries.map(e=>e.data.category || "未分类"))];
+const groups = categories.length > 6 ? [...categories.slice(0,5),"其他分类"] : categories;
+const forms = ["启明","天河","织女","北辰","参宿","南门"];
+const no = (i:number)=>String(i+1).padStart(2,"0");
 ---
-<section class="stage" aria-label="精选文章">
+<section class="stage atlas" aria-label="群星文章导航">
 	<div class="sky"><img width="1740" height="1740" src="/stars/galaxy.webp" alt="" fetchpriority="high" /></div>
 	<canvas id="galaxy" aria-hidden="true"></canvas>
 	<canvas id="cosmos" aria-hidden="true"></canvas>
+	<div class="instrument" aria-hidden="true">
+		<svg viewBox="-320 -320 640 640" fill="none" stroke="currentColor">
+			<circle r="274" stroke-opacity=".28" />
+			<circle r="248" stroke-opacity=".38" stroke-dasharray="1 5"/>
+			<path d="M-314 0H-228M228 0H314M0-310V-227M0 227V310" stroke-opacity=".6"/>
+			{Array.from({length:180},(_,i)=><path transform={"rotate("+i*2+")"} d={"M0 -274V-"+(i%15===0?293:i%5===0?285:278)} opacity={i%5===0?.85:.36}/>)}
+			{Array.from({length:12},(_,i)=><text transform={"rotate("+i*30+")"} y="-299" text-anchor="middle" stroke="none" fill="currentColor">{String(i*2).padStart(2,"0")}h</text>)}
+			<g transform="rotate(-24)">
+				<ellipse rx="319" ry="119" stroke-opacity=".4" stroke-width=".8"/>
+				<ellipse rx="310" ry="110" stroke-opacity=".46" stroke-dasharray="1 6"/>
+				<circle cx="-319" r="3" fill="currentColor"/>
+				<circle cx="319" r="3" fill="currentColor"/>
+			</g>
+			<g class="needle" stroke="var(--signal)">
+				<path d="M-5-269H5L0-261Z" fill="var(--signal)"/>
+				<path d="M0-292V-312M-17-273Q0-275 17-273" stroke-width="2"/>
+			</g>
+		</svg>
+	</div>
 	<div class="board wrap">
 		<div class="identity">
-			<div class="eyebrow"><b></b> 群 星 <span>✧</span> <span class="shine">STELLAR JOURNAL</span></div>
-			<h1 aria-label="Statur">{"Statur".split("").map((letter,i)=><span aria-hidden="true" style={`--step:${i}`}>{letter}</span>)}</h1>
-			<p>{profileConfig.bio}</p>
-			<div class="go">
-				<a class="primary" href="#articles">浏览文章 <span>↓</span></a>
-				<a href="https://github.com/Statur771">GitHub ↗</a>
-				<a href="/rss.xml">RSS ↗</a>
-			</div>
+			<div class="eyebrow"><b></b><span class="shine">群星　/　个人星图</span></div>
+			<h1 aria-label="Star Atlas"><span style="--step:0">STAR</span> <span style="--step:2">ATLAS<i></i></span></h1>
+			<div class="feature" aria-live="polite">{entries.map((entry,i)=>
+				<a hidden={i!==0} href={getPostUrlBySlug(entry.id)} data-group={Math.min(5,categories.indexOf(entry.data.category || "未分类"))}>
+					<small>{formatDateToYYYYMMDD(entry.data.published)}　/　{entry.data.category || "未分类"}</small>
+					<strong>{entry.data.title} <em>↗</em></strong>
+					<p>{entry.data.description}</p>
+				</a>)}</div>
 		</div>
 	</div>
+	<div class="steps">{groups.slice(0,6).map((category,i)=><button data-form={forms[i]} aria-label={forms[i]+" · "+category} aria-pressed={i===0?"true":"false"}><span></span><b>{no(i)}　{category}</b></button>)}</div>
 	<div class="track wrap">
-		<span class="current">01 / 03</span>
-		<div class="steps">{entries.map((entry,i)=><button data-form={forms[i]} aria-label={forms[i]+" · "+entry.data.title} aria-pressed={i===0?"true":"false"}><span>✦</span> {forms[i]}</button>)}</div>
-		<div class="feature" aria-live="polite">{entries.map((entry,i)=>
-			<a hidden={i!==0} href={getPostUrlBySlug(entry.id)}><small>{entry.data.category}</small>{entry.data.title} ↗</a>)}</div>
-		<span class="gesture">↔　拖动星系</span>
+		<div class="go"><a href="#articles" class="primary">文章索引 ↓</a></div>
+		<span class="current">01 / {no(entries.length-1)}</span>
+		<div class="timeline" aria-label="按时间选择文章">{entries.map((entry,i)=><button title={entry.data.title} aria-label={entry.data.title} aria-pressed={i===0?"true":"false"}></button>)}</div>
+		<span class="gesture">拖动旋转 · 点选星团</span>
 		<div class="transit">
-			<button id="previous" aria-label="上一颗星">←</button>
+			<button id="previous" aria-label="上一篇">←</button>
 			<button id="motion" aria-label="暂停动画">Ⅱ</button>
-			<button id="next" aria-label="下一颗星">→</button>
+			<button id="next" aria-label="下一篇">→</button>
 		</div>
 	</div>
 </section>

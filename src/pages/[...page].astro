@@ -14,7 +14,7 @@ export const getStaticPaths = (async ({ paginate }) => {
 const { page } = Astro.props;
 ---
 <CoastLayout title={page.currentPage > 1 ? "文章 · 第 " + page.currentPage + " 页" : undefined}>
-	{page.currentPage === 1 && <Stage entries={page.data.slice(0,3)}/> }
+	{page.currentPage === 1 && <Stage /> }
 	<section class="wrap feed" id="articles">
 		<div class="section-head">
 			<h2><small>✦</small>{page.currentPage === 1 ? "最新文章" : "更多文章"}</h2>

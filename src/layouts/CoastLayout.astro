@@ -4,6 +4,7 @@ import Glyph from "@/components/coast/Glyph.astro";
 import "@/styles/coast.css";
 import "@/styles/studio.css";
 import "@/styles/cosmos.css";
+import "@/styles/atlas.css";
 const island = Astro.url.pathname.startsWith("/island");
 
 interface Props { title?: string; description?: string; image?: string; article?: boolean; }
@@ -31,7 +32,7 @@ const links = [["/", "首页", "home"], ["/archive/", "归档", "folder"], ["/ta
 			try {
 				const pref = localStorage.getItem("statur-theme");
 
-				if (pref === "dark" || (!pref && !document.documentElement.classList.contains("legacy"))) {
+				if (pref === "dark" || (pref !== "light" && !document.documentElement.classList.contains("legacy"))) {
 					document.documentElement.classList.add("dark");
 				}
 			} catch {}
@@ -58,7 +59,7 @@ const links = [["/", "首页", "home"], ["/archive/", "归档", "folder"], ["/ta
 		<main><slot /></main>
 		<footer class="wrap foot">
 			<span>© {new Date().getFullYear()} {profileConfig.name}</span>
-			<div><a href="/island/">旧版小岛</a> · <a href="https://astro.build/">Astro</a> · <a href="https://github.com/CuteLeaf/Firefly">Firefly</a> · <a href="/rss.xml">RSS 订阅</a></div>
+			<div><a href="/island/">旧版小岛</a> · <a href="https://github.com/Statur771">GitHub</a> · <a href="https://astro.build/">Astro</a> · <a href="https://github.com/CuteLeaf/Firefly">Firefly</a> · <a href="/rss.xml">RSS 订阅</a></div>
 		</footer>
 		<script>
 			const root = document.documentElement;
