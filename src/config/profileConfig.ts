@@ -1,7 +1,7 @@
 import type { ProfileConfig } from "../types/profileConfig";
 
 export const profileConfig: ProfileConfig = {
-	avatar: "/coast/cat.svg",
+	avatar: "/pixel/cat.svg",
 	name: "Statur",
 	bio: "记录技术探索、写作笔记和生活里的小事。",
 	links: [

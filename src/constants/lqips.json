@@ -31,5 +31,9 @@
   "src:content/examples/posts/images/both-list.avif": "e5e7e4e6e8e7e3e3e5",
   "src:content/examples/posts/images/both-grid.avif": "d5d6d3e6e7e3d8d9e3",
   "src:content/examples/posts/images/1.avif": "b5b0b3bcb6bbe0e0df",
-  "src:content/examples/posts/guide/cover.avif": "c8bca9dde6d2babfb5"
+  "src:content/examples/posts/guide/cover.avif": "c8bca9dde6d2babfb5",
+  "public:pixel/train.webp": "68b7e543969b7b8b3f",
+  "public:pixel/sea.webp": "16c5ff53bed765a09c",
+  "public:pixel/journal.webp": "9e8f46c98e55c49968",
+  "public:pixel/desk.webp": "82b6ce5695b0817666"
 }

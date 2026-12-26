@@ -7,13 +7,14 @@ interface Props { title?: string; description?: string; image?: string; article?
 const { title, description = siteConfig.description, image, article } = Astro.props;
 const pageTitle = title ? title + " · " + profileConfig.name : siteConfig.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const links = [["/", "首页"], ["/archive/", "归档"], ["/tags/", "标签"], ["/about/", "关于"]];
+const links = [["/", "首页", "home"], ["/archive/", "归档", "folder"], ["/tags/", "标签", "tag"], ["/about/", "关于", "person"]] as const;
 ---
 <!doctype html>
 <html lang="zh-CN">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="preload" href="/pixel/font/fusion-pixel-12px-proportional-zh_hans.otf.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
 		<title>{pageTitle}</title>
 		<meta name="description" content={description} />
 		<link rel="canonical" href={canonical} />
@@ -23,7 +24,7 @@ const links = [["/", "首页"], ["/archive/", "归档"], ["/tags/", "标签"], [
 		<meta property="og:type" content={article ? "article" : "website"} />
 		<meta property="og:description" content={description} />
 		<meta property="og:url" content={canonical} />
-		<meta property="og:image" content={new URL(image || "/coast/sea.webp", Astro.site)} />
+		<meta property="og:image" content={new URL(image || "/pixel/sea.webp", Astro.site)} />
 		<script is:inline>
 			try {
 				if (localStorage.getItem("statur-theme") === "dark") document.documentElement.classList.add("dark");
@@ -35,13 +36,13 @@ const links = [["/", "首页"], ["/archive/", "归档"], ["/tags/", "标签"], [
 			<div class="wrap bar">
 				<a class="brand" href="/"><img src={profileConfig.avatar} alt="" width="40" height="40" />{profileConfig.name}</a>
 				<nav id="main-nav" aria-label="主导航">
-					{links.map(([url,label]) => <a href={url} aria-current={Astro.url.pathname === url ? "page" : undefined}>{label}</a>)}
+					{links.map(([url,label,icon]) => <a href={url} aria-current={Astro.url.pathname === url ? "page" : undefined}><Glyph name={icon} size={19}/>{label}</a>)}
 				</nav>
 				<div class="tools">
 					<a href="/search/" class="tool" aria-label="搜索文章" title="搜索文章（/）"><Glyph name="search" size={23}/></a>
 					<span class="divider"></span>
 					<button id="theme" class="tool" title="切换明暗主题" aria-label="夜间模式"><Glyph name="moon" size={22}/><Glyph name="sun" size={23}/></button>
-					<button class="tool" id="menu" aria-label="导航菜单" aria-controls="main-nav" aria-expanded="false"><Glyph name="menu"/><Glyph name="close"/></button>
+					<button class="tool" id="menu" aria-label="导航菜单" aria-controls="main-nav" aria-expanded="false"><Glyph name="menu"/><span aria-hidden="true">×</span></button>
 				</div>
 			</div>
 		</header>

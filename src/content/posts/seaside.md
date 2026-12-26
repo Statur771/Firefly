@@ -3,7 +3,7 @@ title: 给博客留一片夏天的海
 published: 2026-12-26T14:31:40+08:00
 category: 设计随笔
 tags: [插画, 设计, 建站]
-image: /coast/train.webp
+image: /pixel/train.webp
 description: 一只黑白猫、一列沿海行驶的电车，还有首页刻意留下的半片天空。
 ---
 

@@ -15,19 +15,20 @@ const { page } = Astro.props;
 ---
 <CoastLayout title={page.currentPage > 1 ? "文章 · 第 " + page.currentPage + " 页" : undefined}>
 	{page.currentPage === 1 && <section class="hero">
-		<img class="panorama" src="/coast/sea.webp" alt="" width="2172" height="724" fetchpriority="high" />
+		<img class="panorama" src="/pixel/sea.webp" alt="" width="2172" height="724" fetchpriority="high" />
+		<button id="pet" type="button" aria-label="摸摸小猫" title="摸摸小猫"><Glyph name="heart" size={32}/></button>
 		<div class="wrap intro">
-			<h1>你好，我是 <em>{profileConfig.name}<svg class="ink" viewBox="0 0 200 15" aria-hidden="true"><path d="M3 11Q85 -1 196 8M33 13Q96 6 145 11" /></svg></em></h1>
+			<h1>你好<span>，</span>我是 <em>{profileConfig.name}</em></h1>
 			<p>{profileConfig.bio}</p>
 			<div class="actions">
-				<a class="primary" href="#articles">开始阅读 <Glyph name="down" size={18}/></a>
-				{profileConfig.links.map(link => <a class="social" href={link.url} title={link.name} aria-label={link.name}><Icon name={link.icon} size={20} /></a>)}
+				<a class="primary" href="#articles"><Glyph name="play" size={18}/>开始阅读</a>
+				{profileConfig.links.map(link => <a class="social" href={link.url} title={link.name} aria-label={link.name}>{link.name === "RSS" ? <Glyph name="rss" size={21}/> : <Icon name={link.icon} size={24} />}</a>)}
 			</div>
 		</div>
 	</section>}
 	<section class="wrap feed" id="articles">
 		<div class="section-head">
-			<h2><Glyph name="book" size={26} />{page.currentPage === 1 ? "最新文章" : "更多文章"}</h2>
+			<h2><Glyph name="book" size={32} />{page.currentPage === 1 ? "最新文章" : "更多文章"}</h2>
 			<div class="switch" role="group" aria-label="文章视图">
 				<button aria-label="卡片视图" title="卡片视图" aria-pressed="true" data-layout="grid"><Glyph name="grid" size={18}/></button>
 				<button aria-label="列表视图" title="列表视图" aria-pressed="false" data-layout="list"><Glyph name="list" size={19}/></button>
@@ -36,7 +37,7 @@ const { page } = Astro.props;
 		<div class="cards">
 			{page.data.map(entry => (
 				<a href={getPostUrlBySlug(entry.id)} class="card">
-					<div class="cover"><img src={coastCover(entry) || "/coast/sea.webp"} alt="" width="1024" height="508" /></div>
+					<div class="cover"><img src={coastCover(entry) || "/pixel/sea.webp"} alt="" width="1024" height="508" /></div>
 					<div class="copy">
 						<PostMeta entry={entry}/>
 						<h3>{entry.data.title}</h3>
@@ -52,6 +53,12 @@ const { page } = Astro.props;
 		</div>
 	</section>
 	<script>
+		const cat = document.querySelector<HTMLButtonElement>("#pet");
+		if (cat) cat.onclick = () => {
+			cat.classList.remove("happy");
+			void cat.offsetWidth; // Restart the stepped heart animation on a second tap.
+			cat.classList.add("happy");
+		};
 		const choices = document.querySelectorAll<HTMLButtonElement>("[data-layout]");
 		function layout(mode: string) {
 			document.querySelector(".cards")?.classList.toggle("list", mode === "list");

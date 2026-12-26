@@ -1,19 +1,28 @@
 ---
+// One coordinate unit = one pixel in a 16 × 16 sprite.
 const paths = {
-	search: "M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5",
-	moon: "M21 14A9 9 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z",
-	sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
-	menu: "M3 6h18M3 12h18M3 18h18",
-	close: "M5 5l14 14m0-14L5 19",
-	down: "M12 3v17m-7-7 7 7 7-7",
-	right: "M4 12h16m-7-7 7 7-7 7",
-	grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
-	list: "M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13",
-	date: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4m8-4v4",
-	clock: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2",
-	book: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
+	search: "M4 1h6v1h2v2h1v6h-1v1h1v1h1v1h1v2h-2v-1h-1v-1h-1v-1h-1v1H4v-1H2v-2H1V4h1V2h2zM4 3v1H3v6h1v1h6v-1h1V4h-1V3z",
+	moon: "M6 1h4v2H8v4h1v1h1v1h5v3h-1v1h-1v1h-2v1H5v-1H3v-2H2v-2H1V6h1V4h1V3h1V2h2zM6 4H5v1H4v1H3v4h1v1h1v2h6v-1h1v-1H9v-1H8V9H7V8H6zM12 2h1v1h1v1h-1v1h-1V4h-1V3h1z",
+	sun: "M7 0h2v3H7zM7 13h2v3H7zM0 7h3v2H0zM13 7h3v2h-3zM2 2h2v2H2zM12 2h2v2h-2zM2 12h2v2H2zM12 12h2v2h-2zM6 4h4v1h1v1h1v4h-1v1h-1v1H6v-1H5v-1H4V6h1V5h1z",
+	menu: "M1 2h14v2H1zM1 7h14v2H1zM1 12h14v2H1z",
+	play: "M4 2h2v1h2v1h1v1h2v1h1v1h2v2h-2v1h-1v1H9v1H8v1H6v1H4z",
+	right: "M8 2h2v1h1v1h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1v1h-1v1H8v-2h1v-1h1v-1h1V9H1V7h10V6h-1V5H9V4H8z",
+	grid: "M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z",
+	list: "M1 2h3v3H1zM6 2h9v3H6zM1 7h3v3H1zM6 7h9v3H6zM1 12h3v3H1zM6 12h9v3H6z",
+	date: "M4 1h2v2h4V1h2v2h3v12H1V3h3zM3 7v6h10V7zM4 8h2v2H4zM7 8h2v2H7zM10 8h2v2h-2z",
+	clock: "M5 1h6v1h2v1h1v2h1v6h-1v2h-1v1h-2v1H5v-1H3v-1H2v-2H1V5h1V3h1V2h2zM5 3v1H4v1H3v6h1v1h1v1h6v-1h1v-1h1V5h-1V4h-1V3zM7 4h2v3h2v2H7z",
+	book: "M0 3h1V2h6v1h2V2h6v1h1v11h-6v1H6v-1H0zM2 4v8h4v1h1V5H6V4zM14 4h-4v1H9v8h1v-1h4z",
+	home: "M7 1h2v1h1v1h1v1h1v1h1v1h1v1h1v2h-2v6H9v-5H7v5H3V9H1V7h1V6h1V5h1V4h1V3h1V2h1z",
+	folder: "M1 2h6v1h1v1h7v10H1zM3 6v6h10V6z",
+	tag: "M1 1h8v1h1v1h1v1h1v1h1v1h1v1h1v3h-1v1h-1v1h-1v1h-1v1h-1v1H7v-1H6v-1H5v-1H4v-1H3v-1H2V9H1zM4 4v3h3V4z",
+	person: "M6 1h4v1h1v1h1v4h-1v1h-1v1H6V8H5V7H4V3h1V2h1zM4 10h8v1h1v1h1v3H2v-3h1v-1h1z",
+	rss: "M1 1h5v1h2v1h2v1h2v2h1v2h1v2h1v5h-2v-4h-1V9h-1V7h-1V6H9V5H7V4H5V3H1zM1 6h4v1h2v1h1v1h1v2h1v4H8v-3H7v-2H6V9H4V8H1zM1 12h3v3H1z",
+	heart: "M2 2h4v1h1v1h2V3h1V2h4v1h1v1h1v4h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H7v-1H6v-1H5v-1H4v-1H3v-1H2V9H1V8H0V4h1V3h1z",
 };
 interface Props { name: keyof typeof paths; size?: number; }
-const { name, size = 21 } = Astro.props;
+const { name, size = 22 } = Astro.props;
 ---
-<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>
+<svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+	{ name === "book" && <path fill="#ffcd47" d="M1 3h14v10H1z"/> }
+	<path d={paths[name]} fill-rule="evenodd" />
+</svg>
