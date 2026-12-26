@@ -11,6 +11,7 @@ const toggle = document.querySelector<HTMLButtonElement>("#motion")!;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const sky = document.querySelector<HTMLElement>(".sky")!;
 const orbit = galaxy(document.querySelector<HTMLCanvasElement>("#galaxy")!);
+let zoom = 1;
 let turn = 0,
 	inc = 0.61,
 	angle = 0,
@@ -48,6 +49,7 @@ function render() {
 		inc + my * 0.003,
 		t - flash,
 		nodes[group(active)],
+		zoom,
 	);
 	ctx.clearRect(0, 0, w, h);
 	ctx.fillStyle = "#e7efff";
@@ -192,10 +194,20 @@ document.querySelector<HTMLButtonElement>("#previous")!.onclick = () =>
 	select(active - 1);
 document.querySelector<HTMLButtonElement>("#next")!.onclick = () =>
 	select(active + 1);
+const controls = stage.querySelectorAll<HTMLButtonElement>("[data-zoom]");
+for (const control of controls) {
+	control.onclick = () => {
+		const step = Number(control.dataset.zoom);
+		zoom = step ? Math.max(.6,Math.min(2,zoom+.2*step)) : 1;
+		controls[1].textContent = zoom.toFixed(1)+"×";
+		sky.style.scale = String(zoom);
+		render();
+	};
+}
 toggle.onclick = () => pause(!paused);
 reduce.onchange = () => pause(reduce.matches);
 stage.onpointerdown = (e) => {
-	if ((e.target as Element).closest("a,button,.identity") || e.button !== 0)
+	if ((e.target as Element).closest("a,button,.identity,.panel,.tasks") || e.button !== 0)
 		return;
 	pointer = e.pointerId;
 	startX = e.clientX;
@@ -208,6 +220,7 @@ stage.onlostpointercapture = () => {
 	stage.classList.remove("dragging");
 };
 stage.onpointermove = (e) => {
+	if ((e.target as Element).closest(".panel,.tasks")) return;
 	if (pointer === e.pointerId) {
 		angle += ((e.clientX - startX) * 5) / w;
 		pitch = Math.max(
@@ -254,7 +267,7 @@ function travel(inbound:boolean) {
 		const progress = Math.min(1,(now-start)/(inbound ? 720 : 480));
 		const zoom = inbound ? 1-progress : progress;
 		const cx = w * (w <= 800 ? .5 : .7);
-		const cy = h * (w <= 800 ? .45 : .49);
+		const cy = h * (w <= 800 ? .39 : .49);
 		render();
 		ctx.strokeStyle = "#d7e4ff";
 		for (const star of dust.slice(0,450)) {

@@ -5,6 +5,7 @@ import "@/styles/coast.css";
 import "@/styles/studio.css";
 import "@/styles/cosmos.css";
 import "@/styles/atlas.css";
+import "@/styles/station.css";
 const island = Astro.url.pathname.startsWith("/island");
 
 interface Props { title?: string; description?: string; image?: string; article?: boolean; }
@@ -30,6 +31,7 @@ const links = [["/", "首页", "home"], ["/archive/", "归档", "folder"], ["/ta
 		<meta property="og:image" content={new URL(image || "/stars/01.webp", Astro.site)} />
 		<script is:inline>
 			try {
+				if (window.self !== window.top && new URLSearchParams(location.search).has("reader")) document.documentElement.classList.add("in-reader");
 				const pref = localStorage.getItem("statur-theme");
 
 				if (pref === "dark" || (pref !== "light" && !document.documentElement.classList.contains("legacy"))) {
@@ -92,6 +94,7 @@ const links = [["/", "首页", "home"], ["/archive/", "归档", "folder"], ["/ta
 			});
 			document.addEventListener("keydown", e => {
 				if (e.key === "Escape") menuOpen(false);
+				if (e.defaultPrevented) return;
 				if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target as Element).closest("input,textarea,[contenteditable]")) {
 					e.preventDefault();
 					const field = document.querySelector<HTMLInputElement>("#query");

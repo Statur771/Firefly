@@ -1,4 +1,5 @@
 ---
+import Station from "./Station.astro";
 import { getSortedPosts } from "@/utils/content-utils";
 import { getPostUrlBySlug } from "@/utils/url-utils";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
@@ -8,7 +9,7 @@ const groups = categories.length > 6 ? [...categories.slice(0,5),"其他分类"]
 const forms = ["启明","天河","织女","北辰","参宿","南门"];
 const no = (i:number)=>String(i+1).padStart(2,"0");
 ---
-<section class="stage atlas" aria-label="群星文章导航">
+<section class="stage atlas station" aria-label="群星文章导航">
 	<div class="sky"><img width="1740" height="1740" src="/stars/galaxy.webp" alt="" fetchpriority="high" /></div>
 	<canvas id="galaxy" aria-hidden="true"></canvas>
 	<canvas id="cosmos" aria-hidden="true"></canvas>
@@ -33,8 +34,9 @@ const no = (i:number)=>String(i+1).padStart(2,"0");
 	</div>
 	<div class="board wrap">
 		<div class="identity">
-			<div class="eyebrow"><b></b><span class="shine">群星　/　个人星图</span></div>
-			<h1 aria-label="Star Atlas"><span style="--step:0">STAR</span> <span style="--step:2">ATLAS<i></i></span></h1>
+			<div class="eyebrow"><b></b><span class="shine">STATUR OS　/　01</span></div>
+			<h1 aria-label="群星观测站"><span style="--step:0">群星观测站<i></i></span></h1>
+			<Station />
 			<div class="feature" aria-live="polite">{entries.map((entry,i)=>
 				<a hidden={i!==0} href={getPostUrlBySlug(entry.id)} data-group={Math.min(5,categories.indexOf(entry.data.category || "未分类"))}>
 					<small>{formatDateToYYYYMMDD(entry.data.published)}　/　{entry.data.category || "未分类"}</small>
@@ -48,7 +50,7 @@ const no = (i:number)=>String(i+1).padStart(2,"0");
 		<div class="go"><a href="#articles" class="primary">文章索引 ↓</a></div>
 		<span class="current">01 / {no(entries.length-1)}</span>
 		<div class="timeline" aria-label="按时间选择文章">{entries.map((entry,i)=><button title={entry.data.title} aria-label={entry.data.title} aria-pressed={i===0?"true":"false"}></button>)}</div>
-		<span class="gesture">拖动旋转 · 点选星团</span>
+		<span class="gesture">拖动旋转</span><div class="magnify"><button data-zoom="-1" aria-label="缩小">−</button><button data-zoom="0" aria-label="重置倍率">1.0×</button><button data-zoom="1" aria-label="放大">+</button></div>
 		<div class="transit">
 			<button id="previous" aria-label="上一篇">←</button>
 			<button id="motion" aria-label="暂停动画">Ⅱ</button>

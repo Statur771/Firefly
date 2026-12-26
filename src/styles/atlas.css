@@ -109,3 +109,6 @@ html.studio {--signal:#ff6946;--precision:"Consolas","Courier New",monospace}
 	.atlas .steps button:nth-child(6){left:63%}
 	.atlas .sky {width:min(210vw,110svh)}
 }
+
+.in-reader :is(.mast,.foot,.return-map) {display:none}
+.in-reader .reading {margin:28px auto}

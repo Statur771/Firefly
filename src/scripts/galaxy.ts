@@ -70,6 +70,7 @@ type Draw = (
 	inc: number,
 	elapsed: number,
 	node: number[],
+	zoom: number,
 ) => void;
 export function galaxy(el: HTMLCanvasElement): Draw | undefined {
 	const gl = el.getContext("webgl", {
@@ -122,6 +123,7 @@ export function galaxy(el: HTMLCanvasElement): Draw | undefined {
 		inc: number,
 		elapsed: number,
 		node: number[],
+		zoom: number,
 	) => {
 		if (failed || !w || !h || gl.isContextLost()) return;
 		const mobile = w <= 800;
@@ -141,8 +143,8 @@ export function galaxy(el: HTMLCanvasElement): Draw | undefined {
 		gl.uniform4f(
 			view,
 			w * (mobile ? 0.5 : 0.7),
-			h * (mobile ? 0.45 : 0.49),
-			radius,
+			h * (mobile ? 0.39 : 0.49),
+			radius * zoom,
 			Math.min(2, scale) * Math.min(1.65, Math.max(0.9, radius / 465)),
 		);
 		gl.uniform4f(clock, t, turn, inc, elapsed);
@@ -154,7 +156,7 @@ export function galaxy(el: HTMLCanvasElement): Draw | undefined {
 		try {
 			gl.readPixels(
 				Math.floor(el.width * (mobile ? 0.5 : 0.7)) - 4,
-				Math.floor(el.height * (mobile ? 0.55 : 0.51)) - 4,
+				Math.floor(el.height * (mobile ? 0.61 : 0.51)) - 4,
 				8, 8, gl.RGBA, gl.UNSIGNED_BYTE, core,
 			);
 		} catch {

@@ -1,0 +1,110 @@
+.stage.station .identity {position:static;width:min(39vw,500px)}
+.stage.station .identity h1 {font:700 clamp(38px,4.4vw,80px)/1.13 "Microsoft YaHei","PingFang SC",sans-serif;letter-spacing:.05em;margin:18px 0 0}
+.station .identity .eyebrow {letter-spacing:3px;font:13px var(--precision);letter-spacing:3px}
+.station .launch {display:grid;grid-template-columns:repeat(3,1fr);gap:20px 9px;margin:clamp(20px,4vh,53px) 0;width:min(92%,380px)}
+.station .launch button {display:grid;justify-items:center;gap:8px;padding:6px 0 9px;border:1px solid transparent;font:14px var(--sprite);letter-spacing:.1em}
+.launch button svg {width:clamp(36px,3.3vw,54px);filter:drop-shadow(0 5px 9px #0007);transition:transform .3s}
+.station .launch button:is(:hover,[aria-expanded=true]) {border-color:#829bbc55;background:#819cce13;color:white}
+.launch button:hover svg {transform:translateY(-4px)}
+.station .identity .workspace,.station .identity .tasks {animation:none;pointer-events:auto}
+.station .workspace {text-align:left;color:#f2f4fc;letter-spacing:0}
+.station .panel {position:absolute;left:calc(38% + var(--n)*1.2%);top:calc(100px + var(--n)*12px);width:min(580px,54vw);height:min(480px,100% - 250px);display:flex;flex-direction:column;border:1px solid #4e5867;background:#0b111cf7;box-shadow:0 20px 70px #000a,0 1px 0 #ffffff1c inset;outline:none}
+.station .panel.foreground {border-color:#8794a9}
+.station .panel.large {inset:90px 4% 86px!important;width:auto;height:auto}
+.rail {display:flex;align-items:center;border-bottom:1px solid #455266;background:#192130;cursor:move;touch-action:none;user-select:none;min-height:46px;padding:0 5px 0 17px;gap:4px}
+.rail strong {font:600 15px var(--sprite);letter-spacing:.06em}
+.foreground .rail strong:before {content:"";display:inline-block;width:7px;height:7px;background:var(--signal);margin-right:10px}
+.rail small {margin:0 auto 0 10px;color:#a8b6c6;font:11px var(--precision);letter-spacing:.12em}
+.rail button {width:36px;height:36px;font:18px Arial}
+.rail button:hover,.magnify button:hover {background:#ffffff16;color:white}
+.rail [data-close]:hover {background:#bd4129}
+.inside {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:24px;scrollbar-color:#465367 #0b111c}
+.station .inside h2 {font:600 24px/1.4 var(--sprite);margin:10px 0}
+.station .inside p {font:15px/1.85 var(--sprite);color:#bcc7d6;max-width:none;margin:10px 0 14px}
+.inside small {display:block;font:12px/1.7 var(--precision);color:#a8bad1;letter-spacing:.05em}
+.station .inside :is(button,a) {display:block;text-align:left;width:100%;padding:15px 0;font:15px/1.6 var(--sprite);border-top:1px solid #313c4c}
+.station .inside :is(button,a):hover {color:#ff9d80}
+.catalog strong {font-size:18px;font-weight:500}
+.inside input {outline:none;border-radius:0;font:15px var(--sprite);min-width:0}
+.catalog input {display:block;width:100%;background:#1a2433;border:1px solid #435065;padding:12px;margin-bottom:15px}
+.inside input:focus {border-color:var(--signal)}
+#panel-logs .inside:has(.reader:not([hidden])) {padding:0;overflow:hidden}
+.reader {height:100%;display:flex;flex-direction:column}
+.reader div {display:flex;padding:0 20px;justify-content:space-between}
+.station .reader :is(a,button) {width:auto;border:0;padding:9px 0;font-size:13px}
+.reader iframe {width:100%;flex:1;border:0;min-height:0}
+.exhibits {display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.exhibits img {width:100%;aspect-ratio:1.56;object-fit:cover;margin:0 0 12px}
+#panel-shell .inside {background:#050911}
+#panel-shell pre {white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.9 var(--precision);color:#c0d3ee;margin:0}
+#panel-shell label {display:flex;gap:10px;align-items:center;color:#ff8762;margin-top:10px}
+#panel-shell input {flex:1;font:16px var(--precision);color:white}
+.station .tasks {display:flex;position:absolute;left:5%;right:34%;bottom:16px;z-index:3;background:transparent;gap:5px;overflow:auto;scrollbar-width:thin}
+.station .tasks button {background:#1b2433;border-bottom:2px solid #6a7991;white-space:nowrap;padding:12px 18px;font:14px var(--sprite)}
+.station .tasks [aria-pressed=true] {border-color:var(--signal)}
+.station:has(.tasks:not([hidden])) .track :is(.go,.current,.timeline,.gesture) {visibility:hidden}
+.station:has(.tasks:not([hidden])) .magnify {margin-left:auto}
+.station:has(.tasks:not([hidden])) .gesture {display:none}
+.station .magnify {display:flex;align-items:center;gap:1px;font:12px var(--precision)}
+.magnify button {height:36px;min-width:32px}
+.magnify button:not(:nth-child(2)) {font-size:18px}
+.station .track {gap:18px}
+.station .transit {margin-left:auto}
+.station:has(.live) .transit {margin-left:0}
+@media(max-width:1050px){.station:has(.tasks:not([hidden])) .transit {margin-left:0}.station .timeline {display:none}.stage.station .transit {margin-left:auto}.station .launch {width:100%}.station .launch button {font-size:12px}}
+@media(max-width:800px){
+	.stage.station .identity {width:100%;padding-top:16px}
+	.stage.station .identity h1 {font-size:clamp(27px,7vw,41px);margin:9px 0}
+	.station .identity .eyebrow {font-size:10px}
+	.stage.station .launch {position:absolute;bottom:197px;left:3%;width:94%;grid-template-columns:repeat(6,1fr);gap:0;margin:0}
+	.stage.station .launch button {font-size:clamp(10px,2.8vw,13px);padding:4px 0;letter-spacing:0;gap:4px}
+	.station .launch svg {width:30px}
+	.station .panel,.station .panel.large {inset:70px 3% 72px!important;height:auto;width:auto}
+	.station .tasks {bottom:9px;left:3%;right:calc(5% + 212px)}
+	.station .tasks button {padding:12px 9px;font-size:12px}
+	.station .inside {padding:16px}
+	.rail [data-max],.station .current {display:none}
+	.rail {padding-left:10px;gap:0}
+	.rail small {font-size:10px;letter-spacing:0}
+	.station .track {gap:6px;justify-content:space-between}
+	.stage.station .transit {margin:0}
+	.station .magnify button {min-width:27px}
+	.station .feature {bottom:78px}
+	.station .feature strong {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+	.station.atlas {--dial:min(94vw,40svh,440px)}
+	.station .steps button:nth-child(3) {top:55%}
+	.station .steps button:nth-child(5) {top:56%}
+	.station .steps button:nth-child(2) {top:29%}
+	.station.atlas .instrument,.station.atlas .sky,.stage.station:has(.live)::before {top:39%}
+	.station #galaxy,.station #cosmos {transform-origin:50% 39%}
+}
+@media(prefers-reduced-motion:no-preference){
+	.station:not(.paused) .panel {animation:unfold .28s cubic-bezier(.18,.78,.24,1)}
+	.station:not(.paused) .eyes {transform-origin:center;animation:blink 5s infinite}
+	@keyframes unfold {from{opacity:0;transform:translateY(10px) scale(.974)}}
+	@keyframes blink {0%,89%,95%,100%{transform:none}92%{transform:scaleY(.12)}}
+}
+
+@media(max-width:800px){
+	.station:has(.tasks:not([hidden])) .track .go {display:none}
+	.station:has(.tasks:not([hidden])) .magnify {margin-left:auto}
+	.station .tasks {scrollbar-width:none}
+	.station .workspace .rail {touch-action:pan-y}
+}
+.station .workspace {touch-action:pan-y}
+.station .tasks {touch-action:pan-x}
+.station .panel:not(.large) .inside {touch-action:pan-y}
+
+.station .pilot {background:radial-gradient(ellipse closest-side,#22407170,transparent);margin:-10px auto 10px;max-width:340px}
+.pilot svg {display:block;width:100%}
+.pilot .eyes {transform-box:fill-box}
+.station .workspace .inside:has(.pilot) {padding-top:16px}
+@media(prefers-reduced-motion:no-preference){
+	.station:not(.paused) .probe {animation:float-pilot 3s ease-in-out infinite alternate}
+	@keyframes float-pilot {from{transform:translateY(-3px)}to{transform:translateY(4px)}}
+}
+@media(max-width:800px){
+	.station .tasks {overflow-x:auto}
+	.station .tasks button {flex-shrink:0}
+	.station .panel .inside {overscroll-behavior:auto}
+}
