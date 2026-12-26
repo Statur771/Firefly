@@ -6,6 +6,7 @@ import "@/styles/studio.css";
 import "@/styles/cosmos.css";
 import "@/styles/atlas.css";
 import "@/styles/station.css";
+import "@/styles/observatory.css";
 const island = Astro.url.pathname.startsWith("/island");
 
 interface Props { title?: string; description?: string; image?: string; article?: boolean; }
@@ -94,7 +95,7 @@ const links = [["/", "首页", "home"], ["/archive/", "归档", "folder"], ["/ta
 			});
 			document.addEventListener("keydown", e => {
 				if (e.key === "Escape") menuOpen(false);
-				if (e.defaultPrevented) return;
+				if (e.defaultPrevented || root.classList.contains("wide-field")) return;
 				if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target as Element).closest("input,textarea,[contenteditable]")) {
 					e.preventDefault();
 					const field = document.querySelector<HTMLInputElement>("#query");

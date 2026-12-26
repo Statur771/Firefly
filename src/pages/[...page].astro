@@ -26,7 +26,7 @@ const { page } = Astro.props;
 		<div class="cards">
 			{page.data.map((entry,i) => (
 				<a href={getPostUrlBySlug(entry.id)} class="card">
-					<div class="cover"><b>{String(i+1).padStart(2,"0")}</b><img src={coastCover(entry) || "/stars/01.webp"} alt="" width="1024" height="508" /></div>
+					<div class="cover"><b>{String(i+1).padStart(2,"0")}</b><template class="cover-image"><img decoding="async" src={coastCover(entry) || "/stars/01.webp"} alt="" width="1024" height="508" /></template><noscript><img src={coastCover(entry) || "/stars/01.webp"} alt="" width="1024" height="508" /></noscript></div>
 					<div class="copy">
 						<PostMeta entry={entry}/>
 						<h3>{entry.data.title} <span>↗</span></h3>
@@ -42,6 +42,15 @@ const { page } = Astro.props;
 		</div>
 	</section>
 	<script>
+		const covers = new IntersectionObserver((items, observer)=>{
+			for (const item of items) {
+				if (!item.isIntersecting) continue;
+				const template = item.target.querySelector<HTMLTemplateElement>(".cover-image");
+				if (template) template.replaceWith(template.content);
+				observer.unobserve(item.target);
+			}
+		}, {rootMargin:"28px"});
+		document.querySelectorAll(".cover").forEach(cover=>covers.observe(cover));
 		const choices = document.querySelectorAll<HTMLButtonElement>("[data-layout]");
 		function layout(mode: string) {
 			document.querySelector(".cards")?.classList.toggle("list", mode === "list");

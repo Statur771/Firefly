@@ -10,7 +10,19 @@ const forms = ["启明","天河","织女","北辰","参宿","南门"];
 const no = (i:number)=>String(i+1).padStart(2,"0");
 ---
 <section class="stage atlas station" aria-label="群星文章导航">
-	<div class="sky"><img width="1740" height="1740" src="/stars/galaxy.webp" alt="" fetchpriority="high" /></div>
+	<div class="sky"><noscript><img width="1740" height="1740" src="/stars/galaxy.webp" alt="" /></noscript></div>
+	<script is:inline>
+		// Keep a star field even if the main JS fails on a slow connection.
+		window.setTimeout(() => {
+			const sky = document.querySelector(".sky");
+			if (sky && !sky.querySelector("img") && !document.querySelector("#galaxy.live")) {
+				const fallback = new Image();
+				fallback.alt = "";
+				fallback.src = "/stars/galaxy.webp";
+				sky.append(fallback);
+			}
+		}, 2200);
+	</script>
 	<canvas id="galaxy" aria-hidden="true"></canvas>
 	<canvas id="cosmos" aria-hidden="true"></canvas>
 	<div class="instrument" aria-hidden="true">
@@ -18,7 +30,7 @@ const no = (i:number)=>String(i+1).padStart(2,"0");
 			<circle r="274" stroke-opacity=".28" />
 			<circle r="248" stroke-opacity=".38" stroke-dasharray="1 5"/>
 			<path d="M-314 0H-228M228 0H314M0-310V-227M0 227V310" stroke-opacity=".6"/>
-			{Array.from({length:180},(_,i)=><path transform={"rotate("+i*2+")"} d={"M0 -274V-"+(i%15===0?293:i%5===0?285:278)} opacity={i%5===0?.85:.36}/>)}
+			{[180,36,12].map((n,i)=><circle r={276+i*3} pathLength={n*10} stroke-dasharray={i===0?"1 9":".24 9.76"} stroke-width={[4,10,16][i]} opacity={i===0?.4:.8}/>)}
 			{Array.from({length:12},(_,i)=><text transform={"rotate("+i*30+")"} y="-299" text-anchor="middle" stroke="none" fill="currentColor">{String(i*2).padStart(2,"0")}h</text>)}
 			<g transform="rotate(-24)">
 				<ellipse rx="319" ry="119" stroke-opacity=".4" stroke-width=".8"/>
@@ -32,14 +44,21 @@ const no = (i:number)=>String(i+1).padStart(2,"0");
 			</g>
 		</svg>
 	</div>
+	<button class="scope-switch" aria-pressed="false" title="全景观测 (F)">
+		<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+			<path d="M2 7V2H7M13 2H18V7M18 13V18H13M7 18H2V13"/><circle cx="10" cy="10" r="2"/>
+		</svg>
+		<span>全景观测</span>
+	</button>
+	<div class="scope-info" hidden><b>STATUR　/　群星</b><span>拖动旋转　·　滚轮或双指缩放</span></div>
 	<div class="board wrap">
 		<div class="identity">
-			<div class="eyebrow"><b></b><span class="shine">STATUR OS　/　01</span></div>
+			<div class="eyebrow"><b></b><span class="shine">STATUR OS　/　OBSERVATORY</span></div>
 			<h1 aria-label="群星观测站"><span style="--step:0">群星观测站<i></i></span></h1>
 			<Station />
 			<div class="feature" aria-live="polite">{entries.map((entry,i)=>
 				<a hidden={i!==0} href={getPostUrlBySlug(entry.id)} data-group={Math.min(5,categories.indexOf(entry.data.category || "未分类"))}>
-					<small>{formatDateToYYYYMMDD(entry.data.published)}　/　{entry.data.category || "未分类"}</small>
+					<small><span>精选日志</span>　{formatDateToYYYYMMDD(entry.data.published)}　/　{entry.data.category || "未分类"}</small>
 					<strong>{entry.data.title} <em>↗</em></strong>
 					<p>{entry.data.description}</p>
 				</a>)}</div>
@@ -50,7 +69,10 @@ const no = (i:number)=>String(i+1).padStart(2,"0");
 		<div class="go"><a href="#articles" class="primary">文章索引 ↓</a></div>
 		<span class="current">01 / {no(entries.length-1)}</span>
 		<div class="timeline" aria-label="按时间选择文章">{entries.map((entry,i)=><button title={entry.data.title} aria-label={entry.data.title} aria-pressed={i===0?"true":"false"}></button>)}</div>
-		<span class="gesture">拖动旋转</span><div class="magnify"><button data-zoom="-1" aria-label="缩小">−</button><button data-zoom="0" aria-label="重置倍率">1.0×</button><button data-zoom="1" aria-label="放大">+</button></div>
+		<span class="gesture">拖动旋转</span>
+		<div class="perspectives" hidden aria-label="星系视角">
+			{["斜视","俯瞰","侧视"].map((text,i)=><button data-preset={i} aria-pressed={i===0?"true":"false"}>{text}</button>)}
+		</div><div class="magnify"><button data-zoom="-1" aria-label="缩小">−</button><button data-zoom="0" aria-label="重置倍率">1.0×</button><button data-zoom="1" aria-label="放大">+</button></div>
 		<div class="transit">
 			<button id="previous" aria-label="上一篇">←</button>
 			<button id="motion" aria-label="暂停动画">Ⅱ</button>
