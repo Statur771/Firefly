@@ -1,3 +1,13 @@
+// Use a repeatable visual layout, even when the browser returns constant randomness.
+export function starSequence(seed: number): () => number {
+	return () => {
+		seed ^= seed << 13;
+		seed ^= seed >>> 17;
+		seed ^= seed << 5;
+		return (seed >>> 0) / 4294967296;
+	};
+}
+
 // The density wave turns slowly. Individual stars orbit faster near the core.
 const vertex = `
 precision highp float;
@@ -82,12 +92,13 @@ export function galaxy(el: HTMLCanvasElement): Draw | undefined {
 	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
 	gl.useProgram(program);
 	const n = innerWidth < 800 ? 80000 : 185000;
+	const sample = starSequence(0x576ac381);
 	const data = new Float32Array(n * 4);
 	for (let i = 0; i < data.length; i += 4) {
-		data[i] = Math.pow(Math.random(), 0.77);
-		data[i + 1] = Math.random() * 6.2831853;
-		data[i + 2] = (Math.random() + Math.random() + Math.random() - 1.5) * 1.45;
-		data[i + 3] = Math.random();
+		data[i] = Math.pow(sample(), 0.77);
+		data[i + 1] = sample() * 6.2831853;
+		data[i + 2] = (sample() + sample() + sample() - 1.5) * 1.45;
+		data[i + 3] = sample();
 	}
 	gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
 	gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
@@ -100,6 +111,7 @@ export function galaxy(el: HTMLCanvasElement): Draw | undefined {
 		clock = gl.getUniformLocation(program, "clock"),
 		focus = gl.getUniformLocation(program, "focus");
 	const size = gl.getUniformLocation(program, "size");
+	let failed = false;
 	el.addEventListener("webglcontextlost", () => el.classList.remove("live"));
 	return (
 		w: number,
@@ -110,7 +122,7 @@ export function galaxy(el: HTMLCanvasElement): Draw | undefined {
 		elapsed: number,
 		node: number[],
 	) => {
-		if (!w || !h || gl.isContextLost()) return;
+		if (failed || !w || !h || gl.isContextLost()) return;
 		const mobile = w <= 800;
 		const scale = Math.min(devicePixelRatio, 1.6, 1800 / w);
 		if (
@@ -120,6 +132,7 @@ export function galaxy(el: HTMLCanvasElement): Draw | undefined {
 			el.width = Math.round(w * scale);
 			el.height = Math.round(h * scale);
 			gl.viewport(0, 0, el.width, el.height);
+		el.classList.remove("live");
 		}
 		gl.clear(gl.COLOR_BUFFER_BIT);
 		const radius = mobile ? Math.min(460, w * 0.84) : Math.min(820, w * 0.47);
@@ -134,6 +147,19 @@ export function galaxy(el: HTMLCanvasElement): Draw | undefined {
 		gl.uniform4f(clock, t, turn, inc, elapsed);
 		gl.uniform2f(focus, node?.[0] || 0, node?.[1] || 0);
 		gl.drawArrays(gl.POINTS, 0, n);
-		el.classList.add("live");
+		// Check a small core sample once per drawing-buffer size before hiding the image.
+		if (el.classList.contains("live")) return;
+		const core = new Uint8Array(8 * 8 * 4);
+		try {
+			gl.readPixels(
+				Math.floor(el.width * (mobile ? 0.5 : 0.7)) - 4,
+				Math.floor(el.height * (mobile ? 0.37 : 0.51)) - 4,
+				8, 8, gl.RGBA, gl.UNSIGNED_BYTE, core,
+			);
+		} catch {
+			// A blocked readback leaves the animated image in place.
+		}
+		failed = !core.some((value, i) => i % 4 === 0 && value > 16);
+		if (!failed) el.classList.add("live");
 	};
 }

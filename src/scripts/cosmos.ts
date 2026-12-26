@@ -1,4 +1,4 @@
-import { galaxy } from "./galaxy";
+import { galaxy, starSequence } from "./galaxy";
 const stage = document.querySelector<HTMLElement>(".stage")!;
 const canvas = document.querySelector<HTMLCanvasElement>("#cosmos")!;
 const ctx = canvas.getContext("2d")!;
@@ -16,11 +16,12 @@ let turn = 0,
 let pointer: number | undefined,
 	startX = 0,
 	startY = 0;
+const sample = starSequence(0x1d23c985);
 const dust = Array.from({ length: 2400 }, () => ({
-	x: Math.random(),
-	y: Math.random(),
-	d: Math.random() ** 4,
-	offset: Math.random() * 6.28,
+	x: sample(),
+	y: sample(),
+	d: sample() ** 4,
+	offset: sample() * 6.28,
 }));
 let w = 0,
 	h = 0,
