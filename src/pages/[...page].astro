@@ -22,7 +22,13 @@ const { page } = Astro.props;
 			<p>{profileConfig.bio}</p>
 			<div class="actions">
 				<a class="primary" href="#articles"><Glyph name="play" size={18}/>开始阅读</a>
-				{profileConfig.links.map(link => <a class="social" href={link.url} title={link.name} aria-label={link.name}>{link.name === "RSS" ? <Glyph name="rss" size={21}/> : <Icon name={link.icon} size={24} />}</a>)}
+				{profileConfig.links.map(link => (
+					<a class:list={["social", { bilibili: link.icon === "fa7-brands:bilibili" }]}
+						href={link.url} title={link.name} aria-label={link.name}>
+						{link.icon === "fa7-brands:bilibili" ? <Glyph name="bilibili" size={24} />
+							: link.name === "RSS" ? <Glyph name="rss" size={21}/> : <Icon name={link.icon} size={24}/>}
+					</a>
+				))}
 			</div>
 		</div>
 	</section>}

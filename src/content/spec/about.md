@@ -10,4 +10,4 @@
 
 本站基于 [Astro](https://astro.build/) 和 [Firefly](https://github.com/CuteLeaf/Firefly) 改造，文章用 Markdown 编写，由 Cloudflare Workers 托管。站内的海边风景与文章封面由 AI 辅助绘制。
 
-可以在 [GitHub](https://github.com/Statur771) 找到我，或把 [RSS 订阅地址](/rss.xml) 添加到阅读器。
+可以在 [哔哩哔哩](https://space.bilibili.com/693326930) 和 [GitHub](https://github.com/Statur771) 找到我，或把 [RSS 订阅地址](/rss.xml) 添加到阅读器。

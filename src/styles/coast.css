@@ -105,6 +105,7 @@ nav a:hover,.brand:hover {transform:translateY(-2px)}
 .primary,.social {height:48px;border:3px solid #182245;box-shadow:inset 0 3px #fff9,inset 0 -4px #14285526,3px 4px #182245;color:#182245}
 .primary {gap:10px;background:var(--gold);padding:0 22px;font-size:22px}
 .social {width:48px;background:#fffef2}
+.social.bilibili {background:#ffb9d3}
 .primary:hover,.social:hover {transform:translate(-1px,-2px);background:#ffe677;color:#182245}
 .primary:active,.social:active {transform:translate(3px,4px);box-shadow:inset 0 4px #19224836}
 
@@ -234,6 +235,10 @@ nav a:hover,.brand:hover {transform:translateY(-2px)}
 	.row time {display:block;margin-bottom:5px}
 	.row svg {display:none}
 	.foot {font-size:12px}
+}
+@media(max-width:360px) {
+	.actions {gap:9px}
+	.actions .primary {padding:0 8px;font-size:17px}
 }
 @media(prefers-reduced-motion:reduce) {
 	:root {scroll-behavior:auto}
