@@ -22,15 +22,15 @@ html.journal.dark {--bg:#101011;--paper:#161618;--ink:#f4f4f5;--body:#d9dadd;--m
 .welcome {text-align:center;margin:0 0 55px}
 .welcome h1 {font:700 clamp(27px,3.3vw,36px)/1.5 var(--serif);letter-spacing:.01em}
 .welcome p {margin:12px 0 0;color:var(--muted);font-size:15px;line-height:1.9}
-.stream .story {margin:0 0 22px;background:var(--paper);border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 2px 5px #00000007;transition:box-shadow .25s}
-.stream .story:hover {box-shadow:0 6px 22px #0000000a}
-.stream .story a {display:block}
+.story {margin:0 0 22px;background:var(--paper);border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 2px 5px #00000007;transition:box-shadow .25s}
+.story:hover {box-shadow:0 6px 22px #0000000a}
+.story a {display:block}
 .photo {aspect-ratio:3.05;overflow:hidden}
 .photo img {display:block;width:100%;height:100%;object-fit:cover;object-position:50% 56%;transition:transform .8s}
-@media(hover:hover) and (prefers-reduced-motion:no-preference){.stream .story a:hover img {transform:scale(1.025)}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.story a:hover img {transform:scale(1.025)}}
 .summary {padding:23px 28px 25px}
 .summary h2 {font:700 22px/1.55 var(--serif);color:var(--ink);transition:color .25s}
-.stream .story a:hover h2 {color:var(--accent)}
+.story a:hover h2 {color:var(--accent)}
 .summary p {font:16px/1.85 var(--sprite);margin:7px 0 19px;color:var(--body)}
 .journal .meta {gap:17px;color:var(--muted);font:13px/1.6 var(--sprite)}
 .journal .meta svg {display:block;width:15px;height:15px}
@@ -66,7 +66,7 @@ html.journal.dark {--bg:#101011;--paper:#161618;--ink:#f4f4f5;--body:#d9dadd;--m
 }
 
 .journal.studio main:not(:has(.stage)) {animation:none}
-.journal .stream .story a:focus-visible {outline-offset:-3px}
+.journal .story a:focus-visible {outline-offset:-3px}
 
 /* Journal tools */
 .journal:has(#finder[open]) {overflow:hidden}
@@ -96,11 +96,11 @@ html.journal.dark {--bg:#101011;--paper:#161618;--ink:#f4f4f5;--body:#d9dadd;--m
 #cat-note>* {display:block;font-size:14px;padding:7px 12px}
 #cat-note a:hover {background:var(--wash);border-radius:6px}
 #resume {display:block;background:var(--wash);font:14px/1.8 var(--sprite);border-radius:10px;padding:10px 16px;margin:4px 0 16px;color:var(--accent)}
-.stream .story,.summary {position:relative}
+.story,.summary {position:relative}
 .read-mark {position:absolute;right:26px;bottom:26px;font-size:12px;color:var(--muted)}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
-	.stream .story::after {content:"";pointer-events:none;position:absolute;inset:0;opacity:0;background:radial-gradient(260px circle at var(--light-x) var(--light-y),#518cec14,transparent);transition:opacity .28s}
-	.stream .story:hover::after {opacity:1}
+	.story::after {content:"";pointer-events:none;position:absolute;inset:0;opacity:0;background:radial-gradient(260px circle at var(--light-x) var(--light-y),#518cec14,transparent);transition:opacity .28s}
+	.story:hover::after {opacity:1}
 	#finder[open],#cat-note:not([hidden]) {animation:appear .19s ease-out}
 	@keyframes appear {from{opacity:0;transform:translateY(6px)}}
 }
@@ -133,63 +133,3 @@ html.journal.dark {--bg:#101011;--paper:#161618;--ink:#f4f4f5;--body:#d9dadd;--m
 	#finder {top:6dvh}
 }
 @media(max-width:355px){.read-mark{display:none}.filters button{font-size:12px}.filters {gap:10px}}
-
-/* Paper Routes — common paper, ink and section plates */
-html.journal:not(.dark) {
- --bg:#f5f3ec; --paper:#fdfcf7; --accent:#143fc6; --ink:#181c26;
- --body:#303238; --muted:#56575a; --line:#c8c7bf; --wash:#eae8df;
-}
-html.journal.dark {
- --bg:#111622; --paper:#192131; --ink:#f5f3ec; --accent:#93b5ff;
- --muted:#b3bfd1; --line:#374256; --wash:#222e46;
-}
-.journal .brand span,.journal nav a[aria-current]{color:var(--accent)}
-.journal .tool {background:transparent}
-.journal .reading:has(.folio) {width:min(90%,1030px);max-width:none;margin-top:24px}
-.folio {display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding:10px 0 24px;margin-bottom:26px}
-.folio small,.paper-index a,.journal .row time {font:12px var(--mono);letter-spacing:1px}
-.journal .folio h1 {font:900 clamp(40px,5vw,64px)/1.1 var(--serif);margin:18px 0 6px}
-.folio em {font:italic 32px Georgia;color:var(--accent)}
-.instrument {width:min(41%,320px);overflow:visible}
-.vernier {animation:measure 46s linear infinite}
-.symbol {transition:transform .65s cubic-bezier(.18,.8,.3,1)}
-.folio:hover .symbol {transform:translateY(-6px)}
-@keyframes measure {to{transform:rotate(360deg)}}
-.journal .directory .row {border-width:1px 0 0;padding:24px 0;gap:36px;transition:padding .26s,color .26s}
-.journal .directory .row strong {font:700 22px/1.5 var(--serif)}
-.journal .row svg,.journal .tags small,.journal .post-tools a {color:var(--accent)}
-.journal .row:hover {color:var(--accent);padding-left:10px}
-.journal .tags {gap:10px 22px;margin-top:22px}
-.journal .tags a {border:0;border-radius:0;background:transparent;padding:6px 0;border-bottom:2px solid transparent;font:15px var(--sprite)}
-.journal .tags a:is(:hover,[aria-current],:focus-visible){color:var(--accent);border-bottom-color:currentColor;background:transparent}
-.journal .directory:has(.tags:last-child) .tags {display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 36px;margin:0}
-.journal .directory .tags:last-child a {display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:18px 0;font:700 21px var(--serif)}
-.journal .directory .tags:last-child a:hover{border-color:var(--accent)}
-.journal .directory .tags:last-child small {font:14px var(--mono)}
-.journal .searchbox {border:0;border-radius:0;padding:12px 0;border-bottom:1px solid var(--accent);color:var(--accent)}
-.journal .searchbox input {color:var(--ink);font:18px var(--sprite);min-width:0}
-.journal article.reading:has(.folio) :is(.article-cover,.prose){max-width:746px;display:block;margin:30px auto}
-.journal .reading .article-cover {border-radius:2px}
-.journal .post-tools{margin:0 0 28px}
-.paper-index {display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:15px;margin:16px 0 22px}
-.paper-index span {font:italic 22px Georgia;color:var(--accent)}
-.journal .paper-index~h1 {font:900 clamp(29px,4vw,46px)/1.3 var(--serif)}
-.journal .prose h2::before {content:"";display:inline-block;width:8px;height:8px;background:var(--accent);margin:0 13px 5px 0;transform:rotate(45deg)}
-.journal .voyage {--sprite:Fusion,"Microsoft YaHei",sans-serif}
-@media(max-width:760px){
- .journal .folio h1{font-size:clamp(25px,7.6vw,40px);margin:11px 0 4px}
- .folio em,.paper-index span{font-size:20px}
- .folio small,.paper-index a{font-size:10px;letter-spacing:0}
- .folio{padding:8px 0 20px;margin-bottom:18px}
- .instrument{width:44%}
- .journal .directory .row {padding:17px 0}
- .journal .directory .row strong,.journal .directory .tags:last-child a{font-size:18px}
- .journal .tags{gap:7px 16px}
- .journal .tags a{font-size:14px}
-}
-@media(prefers-reduced-motion:reduce){.vernier{animation:none}.folio:hover .symbol{transform:none}}
-
-.journal .voyage .story .primary{display:flex;align-items:center;justify-content:space-between;background:var(--accent);color:var(--bg);gap:6px;font:18px var(--sprite);padding:0 14px}
-.journal .voyage .story .primary:hover{background:var(--ink)}
-.journal .voyage .story .primary span{font:inherit}
-.journal .voyage{margin:24px auto 40px}

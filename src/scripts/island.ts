@@ -3,7 +3,7 @@ const stamps = [
 	...document.querySelectorAll<HTMLButtonElement>("[data-stamp]"),
 ];
 const walker = document.querySelector<HTMLElement>(".walker")!;
-const story = document.querySelector<HTMLElement>(".story")!;
+const story = document.querySelector<HTMLElement>(".island-story")!;
 const action = document.querySelector<HTMLAnchorElement>("#visit")!;
 const posts: string[] = JSON.parse(
 	document.querySelector<HTMLElement>(".passport")!.dataset.posts!,

@@ -21,7 +21,7 @@ html.ink-on #gate[open] button{cursor:pointer}
 @media(max-width:760px){.replay{font-size:11px;bottom:-10px;left:0}.art{margin-bottom:10px}}@media(prefers-reduced-motion:reduce){.replay{display:none}}
 
 
-
+html.journal:has(.routes):not(.dark){--bg:#f5f3ec;--accent:#143fc6;--ink:#181c26;--line:#c8c7bf;--wash:#eae8df}
 .routes{width:min(90%,1030px);display:grid;grid-template-columns:38% 62%;align-items:center;margin:24px auto 44px;--c:#143fc6}
 .route-title small{font:12px Consolas,monospace;letter-spacing:1px}
 .route-title h1{font:900 clamp(42px,5.3vw,77px)/1.1 var(--serif);letter-spacing:-.03em;margin:22px 0 8px}

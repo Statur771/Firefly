@@ -1,0 +1,59 @@
+/* Paper Routes — common paper, ink and section plates */
+html.journal:not(.dark) {
+ --bg:#f5f3ec; --paper:#fdfcf7; --accent:#143fc6; --ink:#181c26;
+ --body:#303238; --muted:#56575a; --line:#c8c7bf; --wash:#eae8df;
+}
+html.journal.dark {
+ --bg:#111622; --paper:#192131; --ink:#f5f3ec; --accent:#93b5ff;
+ --muted:#b3bfd1; --line:#374256; --wash:#222e46;
+}
+.journal .brand span,.journal nav a[aria-current]{color:var(--accent)}
+.journal .tool {background:transparent}
+.journal .reading:has(.folio) {width:min(90%,1030px);max-width:none;margin-top:24px}
+.folio {display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding:10px 0 24px;margin-bottom:26px}
+.folio small,.paper-index a,.journal .row time {font:12px var(--mono);letter-spacing:1px}
+.journal .folio h1 {font:900 clamp(40px,5vw,64px)/1.1 var(--serif);margin:18px 0 6px}
+.folio em {font:italic 32px Georgia;color:var(--accent)}
+.instrument {width:min(41%,320px);overflow:visible}
+.vernier {animation:measure 46s linear infinite}
+.symbol {transition:transform .65s cubic-bezier(.18,.8,.3,1)}
+.folio:hover .symbol {transform:translateY(-6px)}
+@keyframes measure {to{transform:rotate(360deg)}}
+.journal .directory .row {border-width:1px 0 0;padding:24px 0;gap:36px;transition:padding .26s,color .26s}
+.journal .directory .row strong {font:700 22px/1.5 var(--serif)}
+.journal .row svg,.journal .tags small,.journal .post-tools a {color:var(--accent)}
+.journal .row:hover {color:var(--accent);padding-left:10px}
+.journal .tags {gap:10px 22px;margin-top:22px}
+.journal .tags a {border:0;border-radius:0;background:transparent;padding:6px 0;border-bottom:2px solid transparent;font:15px var(--sprite)}
+.journal .tags a:is(:hover,[aria-current],:focus-visible){color:var(--accent);border-bottom-color:currentColor;background:transparent}
+.journal .directory:has(.tags:last-child) .tags {display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 36px;margin:0}
+.journal .directory .tags:last-child a {display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:18px 0;font:700 21px var(--serif)}
+.journal .directory .tags:last-child a:hover{border-color:var(--accent)}
+.journal .directory .tags:last-child small {font:14px var(--mono)}
+.journal .searchbox {border:0;border-radius:0;padding:12px 0;border-bottom:1px solid var(--accent);color:var(--accent)}
+.journal .searchbox input {color:var(--ink);font:18px var(--sprite);min-width:0}
+.journal article.reading:has(.folio) :is(.article-cover,.prose){max-width:746px;display:block;margin:30px auto}
+.journal .reading .article-cover {border-radius:2px}
+.journal .post-tools{margin:0 0 28px}
+.paper-index {display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:15px;margin:16px 0 22px}
+.paper-index span {font:italic 22px Georgia;color:var(--accent)}
+.journal .paper-index~h1 {font:900 clamp(29px,4vw,46px)/1.3 var(--serif)}
+.journal .prose h2::before {content:"";display:inline-block;width:8px;height:8px;background:var(--accent);margin:0 13px 5px 0;transform:rotate(45deg)}
+.journal .voyage {--sprite:Fusion,"Microsoft YaHei",sans-serif}
+@media(max-width:760px){
+ .journal .folio h1{font-size:clamp(25px,7.6vw,40px);margin:11px 0 4px}
+ .folio em,.paper-index span{font-size:20px}
+ .folio small,.paper-index a{font-size:10px;letter-spacing:0}
+ .folio{padding:8px 0 20px;margin-bottom:18px}
+ .instrument{width:44%}
+ .journal .directory .row {padding:17px 0}
+ .journal .directory .row strong,.journal .directory .tags:last-child a{font-size:18px}
+ .journal .tags{gap:7px 16px}
+ .journal .tags a{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.vernier{animation:none}.folio:hover .symbol{transform:none}}
+
+.journal .voyage .island-story .primary{display:flex;align-items:center;justify-content:space-between;background:var(--accent);color:var(--bg);gap:6px;font:18px var(--sprite);padding:0 14px}
+.journal .voyage .island-story .primary:hover{background:var(--ink)}
+.journal .voyage .island-story .primary span{font:inherit}
+.journal .voyage{margin:24px auto 40px}

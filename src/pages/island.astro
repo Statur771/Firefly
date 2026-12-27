@@ -2,6 +2,7 @@
 import Glyph from "@/components/coast/Glyph.astro";
 import { profileConfig } from "@/config";
 import CoastLayout from "@/layouts/CoastLayout.astro";
+import "@/styles/inner-pages.css";
 import { getSortedPosts } from "@/utils/content-utils";
 import { getPostUrlBySlug } from "@/utils/url-utils";
 import "@/styles/island.css";
@@ -63,7 +64,7 @@ const stops = [
 				<img src={profileConfig.avatar} width="48" height="48" alt=""/>
 				<h1>小岛旅行手帐<small>STATUR ISLAND</small></h1>
 			</div>
-			<div class="story" aria-live="polite" aria-atomic="true">
+			<div class="island-story" aria-live="polite" aria-atomic="true">
 				<h2>欢迎登岛！</h2>
 				<p>点一下岛上的地标，跟我去集齐五枚印章吧。轻触草地，还能种出一朵花。</p>
 				<a class="primary" id="visit" href="/archive/"><span>去书店逛逛</span><Glyph name="right" size={17}/></a>
