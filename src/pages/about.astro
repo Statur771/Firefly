@@ -1,4 +1,5 @@
 ---
+import Folio from "@/components/coast/Folio.astro";
 import { getEntry, render } from "astro:content";
 import CoastLayout from "@/layouts/CoastLayout.astro";
 const about = await getEntry("spec", "about");
@@ -7,7 +8,7 @@ const { Content } = await render(about);
 ---
 <CoastLayout title="关于我">
 	<article class="reading">
-		<h1>关于我</h1>
+		<Folio mode="关于" />
 		<img class="article-cover" src="/coast/sea.webp" alt="海岸边的猫" />
 		<div class="prose"><Content /></div>
 	</article>

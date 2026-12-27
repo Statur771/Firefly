@@ -21,6 +21,7 @@ const cover = coastCover(entry);
 	<article class="reading" data-pagefind-body={password ? undefined : ""}>
 		<KatexManager />
 		<div class="post-tools"><a href="/">← 返回首页</a><button id="font-size" aria-label="调整正文字号">Aa</button></div>
+		<div class="paper-index"><a href="/archive/">STATUR　/　文章图录</a><span>Paper Routes</span></div>
 		<PostMeta entry={entry}/>
 		<h1>{title}</h1>
 		<div class="byline"><img width="30" height="30" src="/statur.svg" alt=""/>{author || profileConfig.name}</div>

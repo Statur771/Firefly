@@ -1,4 +1,5 @@
 ---
+import Folio from "@/components/coast/Folio.astro";
 import CoastLayout from "@/layouts/CoastLayout.astro";
 import { getSortedPosts } from "@/utils/content-utils";
 import { getPostUrlBySlug, getCategoryUrl, getTagUrl } from "@/utils/url-utils";
@@ -18,7 +19,7 @@ for (const {data} of posts) {
 ---
 <CoastLayout title={mode}>
 	<section class:list={["reading","directory",{chronology:mode==="归档"}]}>
-		<h1>{mode === "归档" ? "文章归档" : mode === "搜索" ? "搜索文章" : mode}</h1>
+		<Folio mode={mode} />
 		{directory ? <div class="tags">
 			{Array.from(topics).map(([item,count]) => <a href={byTag ? getTagUrl(item) : getCategoryUrl(item)}>{byTag && "# "}{item} <small>{count}</small></a>)}
 		</div> : <>
