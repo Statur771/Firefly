@@ -5,6 +5,7 @@ import Glyph from "@/components/coast/Glyph.astro";
 import "@/styles/coast.css";
 import "@/styles/studio.css";
 import "@/styles/journal.css";
+import "@/styles/pointer.css";
 const island = Astro.url.pathname.startsWith("/island");
 
 interface Props { title?: string; description?: string; image?: string; article?: boolean; }
@@ -59,7 +60,7 @@ const links = [["/", "首页", "home"], ["/archive/", "归档", "folder"], ["/ta
 		{!island && <Finder />}
 		<footer class="wrap foot">
 			<span>© {new Date().getFullYear()} {profileConfig.name}</span>
-			<div><a href="/island/">像素小岛</a> · <a href="https://github.com/Statur771">GitHub</a> · <a href="https://github.com/Motues/Momo">设计参考 Momo</a> · <a href="/rss.xml">RSS 订阅</a></div>
+			<div>{!island && <button id="pointer-option" hidden></button>}<a href="/island/">像素小岛</a> · <a href="https://github.com/Statur771">GitHub</a> · <a href="https://github.com/Motues/Momo">设计参考 Momo</a> · <a href="/rss.xml">RSS 订阅</a></div>
 		</footer>
 		<script>
 			const root = document.documentElement;

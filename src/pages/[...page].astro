@@ -3,6 +3,7 @@ import { coastCover } from "@/utils/coast-cover";
 import type { GetStaticPaths } from "astro";
 
 
+import PaperRoutes from "@/components/coast/PaperRoutes.astro";
 import PostMeta from "@/components/coast/PostMeta.astro";
 import { siteConfig } from "@/config";
 import CoastLayout from "@/layouts/CoastLayout.astro";
@@ -14,11 +15,12 @@ export const getStaticPaths = (async ({ paginate }) => {
 const { page } = Astro.props;
 ---
 <CoastLayout title={page.currentPage > 1 ? "文章 · 第 " + page.currentPage + " 页" : undefined}>
+	{page.currentPage === 1 && <PaperRoutes first={page.data[0] ? getPostUrlBySlug(page.data[0].id) : "/archive/"} />}
 	<section class="stream" id="articles">
-		<div class="welcome">
+		{page.currentPage === 1 ? <h2 class="catalogue">文章图录</h2> : <div class="welcome">
 			<h1>{page.currentPage === 1 ? "Statur 的博客" : "往期文章"}</h1>
 			<p>写点技术，聊聊设计，也记下生活里的小事。</p>
-		</div>
+		</div>}
 		<div class="shelf">
 			<div class="filters" role="group" aria-label="筛选文章">
 				<button aria-pressed="true" data-filter="">全部</button>
@@ -31,7 +33,7 @@ const { page } = Astro.props;
 		{page.data.map((entry,i) => (
 			<article class="story" data-topic={entry.data.category}>
 				<a href={getPostUrlBySlug(entry.id)}>
-					{i===0 && coastCover(entry) && <div class="photo"><img fetchpriority="high" src={coastCover(entry)} alt="" /></div>}
+					{page.currentPage > 1 && i===0 && coastCover(entry) && <div class="photo"><img fetchpriority="high" src={coastCover(entry)} alt="" /></div>}
 					<div class="summary">
 						<h2>{entry.data.title}</h2>
 						<p>{entry.data.description}</p>

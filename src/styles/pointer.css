@@ -1,0 +1,40 @@
+/* Registration marks for the journal and the Paper Routes study. */
+#ink-pointer {
+	--ink-blue: #124cce;
+	--edge: #263451;
+	pointer-events: none;
+	position: fixed;
+	inset: 0;
+	z-index: 2147483646;
+	overflow: hidden;
+	contain: strict;
+}
+.dark #ink-pointer { --ink-blue: #82b7ff; --edge: #e5edff; }
+#ink-pointer[hidden], #pointer-option[hidden] {display:none!important}
+#ink-pointer * {position:absolute;left:0;top:0;pointer-events:none}
+#ink-pointer i {
+	width:6px;height:6px;margin:-3px;
+	background:var(--ink-blue);
+	box-shadow:0 0 0 1px #ffffffea,0 1px 4px #0a1d4a60;
+}
+#ink-pointer b {
+	width:7px;height:7px;box-sizing:border-box;
+	border:solid var(--edge);border-width:1.5px 0 0 1.5px;
+	filter:drop-shadow(0 0 1px #ffffff8c);
+	transform-origin:0 0;
+	transition:border-color .14s;
+}
+#ink-pointer.lock b {border-color:var(--ink-blue);width:9px;height:9px}
+#ink-pointer span {
+	white-space:pre;font:10px/1.45 Consolas,monospace;
+	letter-spacing:1px;color:var(--edge);background:#f5f3ece0;padding:1px 5px;
+}
+#ink-pointer.lock span {color:white;background:var(--ink-blue)}
+#pointer-option {color:inherit;font:inherit;margin-inline:5px}
+#pointer-option:hover {color:var(--accent,#124cce)}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+	html.ink-on,html.ink-on body,html.ink-on body * {cursor:none!important}
+}
+@media (hover:none),(pointer:coarse),(prefers-reduced-motion:reduce),(forced-colors:active) {
+	#ink-pointer,#pointer-option {display:none!important}
+}
