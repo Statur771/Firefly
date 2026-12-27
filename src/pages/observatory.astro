@@ -286,6 +286,7 @@ const stars: StarNode[] = [
 </style>
 
 <script>
+	import { navigate } from "astro:transitions/client";
 	import { setGlobalTint, togglePolarity } from "@/scripts/folio-ui";
 
 	interface StarNode {
@@ -301,209 +302,259 @@ const stars: StarNode[] = [
 		pos3: [number, number, number];
 	}
 
-	const raw = document.querySelector("#f-obs-data")?.textContent || "[]";
-	const stars = JSON.parse(raw) as StarNode[];
-	const pinEls = [...document.querySelectorAll<HTMLButtonElement>(".f-star-pin")];
-	const codeEl = document.querySelector<HTMLElement>("#obs-code");
-	const titleEl = document.querySelector<HTMLElement>("#obs-title");
-	const summaryEl = document.querySelector<HTMLElement>("#obs-summary");
-	const coordEl = document.querySelector<HTMLElement>("#obs-coord");
-	const tintEl = document.querySelector<HTMLElement>("#obs-tint-val");
-	const warpEl = document.querySelector<HTMLAnchorElement>("#obs-warp");
-	const stampCountEl = document.querySelector<HTMLElement>("#obs-stamp-count");
-	const logEl = document.querySelector<HTMLElement>("#f-obs-log");
-	const polyEl = document.querySelector<SVGPolylineElement>("#f-obs-poly");
-	const ringEl = document.querySelector<SVGCircleElement>("#f-obs-ring");
+	let obsAbort: AbortController | null = null;
+	let obsRaf = 0;
+	let obsScanTimer = 0;
 
-	let activeIndex = 0;
-	const stamps = new Set<string>([stars[0]?.id || ""]);
-	try {
-		const saved = localStorage.getItem("statur-obs-stamps");
-		if (saved) {
-			for (const id of JSON.parse(saved) as string[]) stamps.add(id);
-		}
-	} catch {}
+	function cleanupObservatory() {
+		obsAbort?.abort();
+		obsAbort = null;
+		cancelAnimationFrame(obsRaf);
+		obsRaf = 0;
+		clearInterval(obsScanTimer);
+		obsScanTimer = 0;
+	}
 
-	function syncStamps() {
-		document.querySelectorAll<HTMLElement>("[data-stamp-id]").forEach((el) => {
-			const id = el.dataset.stampId || "";
-			el.classList.toggle("is-stamped", stamps.has(id));
-		});
-		if (stampCountEl) {
-			stampCountEl.textContent = `STAMPS ${stamps.size} / ${stars.length}`;
-		}
+	function initObservatory() {
+		cleanupObservatory();
+		const dataEl = document.querySelector("#f-obs-data");
+		if (!dataEl) return;
+
+		obsAbort = new AbortController();
+		const { signal } = obsAbort;
+
+		const stars = JSON.parse(dataEl.textContent || "[]") as StarNode[];
+		const pinEls = [...document.querySelectorAll<HTMLButtonElement>(".f-star-pin")];
+		const codeEl = document.querySelector<HTMLElement>("#obs-code");
+		const titleEl = document.querySelector<HTMLElement>("#obs-title");
+		const summaryEl = document.querySelector<HTMLElement>("#obs-summary");
+		const coordEl = document.querySelector<HTMLElement>("#obs-coord");
+		const tintEl = document.querySelector<HTMLElement>("#obs-tint-val");
+		const warpEl = document.querySelector<HTMLAnchorElement>("#obs-warp");
+		const stampCountEl = document.querySelector<HTMLElement>("#obs-stamp-count");
+		const logEl = document.querySelector<HTMLElement>("#f-obs-log");
+		const polyEl = document.querySelector<SVGPolylineElement>("#f-obs-poly");
+		const ringEl = document.querySelector<SVGCircleElement>("#f-obs-ring");
+
+		let activeIndex = 0;
+		const stamps = new Set<string>([stars[0]?.id || ""]);
 		try {
-			localStorage.setItem("statur-obs-stamps", JSON.stringify([...stamps]));
+			const saved = localStorage.getItem("statur-obs-stamps");
+			if (saved) {
+				for (const id of JSON.parse(saved) as string[]) stamps.add(id);
+			}
 		} catch {}
-	}
 
-	function pulseFluid() {
-		window.__folioGL?.setFluid(2.6);
-		window.setTimeout(() => window.__folioGL?.setFluid(1.45), 900);
-	}
-
-	function selectStar(idx: number) {
-		const star = stars[idx];
-		if (!star) return;
-		activeIndex = idx;
-		stamps.add(star.id);
-		syncStamps();
-
-		pinEls.forEach((el, i) => el.classList.toggle("is-active", i === idx));
-		if (codeEl) codeEl.textContent = star.code;
-		if (titleEl) titleEl.textContent = star.title;
-		if (summaryEl) summaryEl.textContent = star.summary;
-		if (coordEl) coordEl.textContent = star.coord;
-		if (tintEl) {
-			tintEl.textContent = star.tint.toUpperCase();
-			tintEl.style.color = star.tint;
-		}
-		if (warpEl) {
-			warpEl.href = star.action === "polarity" ? "#polarity" : star.route;
-			warpEl.textContent =
-				star.action === "polarity" ? "切换黑曜 ⇄ 石纸" : "跃迁进入 ↗";
-		}
-
-		setGlobalTint(star.tint);
-		window.__folioGL?.setCam([
-			star.pos3[0] * 0.28 - 0.24,
-			star.pos3[1] * 0.22,
-			4.05,
-		]);
-		if (logEl) logEl.textContent = `LOCKED: ${star.label}`;
-	}
-
-	pinEls.forEach((btn, idx) => {
-		btn.addEventListener("click", () => {
-			selectStar(idx);
-			if (stars[idx]?.action === "polarity") {
-				togglePolarity();
-				pulseFluid();
-			}
-		});
-	});
-
-	// Number Keys 1-5 Quick Beacon Lock
-	document.addEventListener("keydown", (e) => {
-		if (
-			(e.target as Element)?.closest("input,textarea,[contenteditable]") ||
-			document.querySelector("dialog[open]") ||
-			e.ctrlKey ||
-			e.metaKey ||
-			e.altKey
-		)
-			return;
-		const num = Number(e.key);
-		if (num >= 1 && num <= stars.length) {
-			selectStar(num - 1);
-		}
-	});
-
-	warpEl?.addEventListener("click", (e) => {
-		const star = stars[activeIndex];
-		if (star?.action === "polarity") {
-			e.preventDefault();
-			togglePolarity();
-			pulseFluid();
-			if (logEl) logEl.textContent = "POLARITY INVERTED";
-		}
-	});
-
-	document.querySelector("#obs-pulse")?.addEventListener("click", () => {
-		pulseFluid();
-		if (logEl) logEl.textContent = "FLUID DISPERSION SURGE OK";
-	});
-
-	let scanTimer = 0;
-	document.querySelector("#obs-scan")?.addEventListener("click", () => {
-		clearInterval(scanTimer);
-		let step = 0;
-		selectStar(0);
-		scanTimer = window.setInterval(() => {
-			step++;
-			if (step >= stars.length) {
-				clearInterval(scanTimer);
-				if (logEl) logEl.textContent = `SCAN COMPLETE · ${stamps.size}/${stars.length} STAMPED`;
-				return;
-			}
-			selectStar(step);
-		}, 650);
-	});
-
-	// Interactive Terminal
-	const form = document.querySelector<HTMLFormElement>("#f-obs-form");
-	const input = document.querySelector<HTMLInputElement>("#f-obs-cmd");
-	form?.addEventListener("submit", (e) => {
-		e.preventDefault();
-		const cmd = (input?.value || "").trim().toLowerCase();
-		if (input) input.value = "";
-		if (!cmd) return;
-
-		if (cmd === "help") {
-			if (logEl) logEl.textContent = "CMDS: scan | warp | pulse | polarity | blueprint | home | archive | tags | about";
-		} else if (cmd === "scan") {
-			document.querySelector<HTMLButtonElement>("#obs-scan")?.click();
-		} else if (cmd === "pulse") {
-			pulseFluid();
-			if (logEl) logEl.textContent = "FLUID PULSE TRIGGERED";
-		} else if (cmd === "polarity" || cmd === "theme") {
-			togglePolarity();
-			pulseFluid();
-			if (logEl) logEl.textContent = "POLARITY SWITCHED";
-		} else if (cmd === "blueprint" || cmd === "grid") {
-			document.querySelector<HTMLButtonElement>("[data-blueprint-toggle]")?.click();
-			if (logEl) logEl.textContent = "BLUEPRINT GRID TOGGLED";
-		} else if (cmd === "boot") {
-			document.querySelector<HTMLButtonElement>("[data-boot-trigger]")?.click();
-		} else if (cmd === "warp") {
-			const s = stars[activeIndex];
-			if (s?.action === "polarity") togglePolarity();
-			else if (s?.route) location.href = s.route;
-		} else if (cmd === "home") {
-			location.href = "/";
-		} else if (cmd === "archive") {
-			location.href = "/archive/";
-		} else if (cmd === "tags" || cmd === "nebula") {
-			location.href = "/tags/";
-		} else if (cmd === "about") {
-			location.href = "/about/";
-		} else {
-			if (logEl) logEl.textContent = `UNKNOWN CMD "${cmd}" · TYPE help`;
-		}
-	});
-
-	// Live 3D Projection Loop for Desktop Beacons + Constellation Connector Lines
-	function tickPins() {
-		if (window.innerWidth > 960 && window.__folioGL) {
-			const safeLeft = 96;
-			const safeRight = Math.max(320, window.innerWidth - 420);
-			const safeTop = 180;
-			const safeBottom = Math.max(300, window.innerHeight - 135);
-			const pts: string[] = [];
-
-			stars.forEach((star, idx) => {
-				const el = pinEls[idx];
-				if (!el) return;
-				const [px, py] = window.__folioGL!.project3D(star.pos3);
-				const x = Math.min(safeRight, Math.max(safeLeft, px));
-				const y = Math.min(safeBottom, Math.max(safeTop, py));
-				el.style.left = `${x.toFixed(1)}px`;
-				el.style.top = `${y.toFixed(1)}px`;
-				pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
-
-				if (idx === activeIndex && ringEl) {
-					ringEl.setAttribute("cx", x.toFixed(1));
-					ringEl.setAttribute("cy", y.toFixed(1));
-				}
+		function syncStamps() {
+			document.querySelectorAll<HTMLElement>("[data-stamp-id]").forEach((el) => {
+				const id = el.dataset.stampId || "";
+				el.classList.toggle("is-stamped", stamps.has(id));
 			});
-			if (polyEl && pts.length > 1) {
-				polyEl.setAttribute("points", pts.join(" "));
+			if (stampCountEl) {
+				stampCountEl.textContent = `STAMPS ${stamps.size} / ${stars.length}`;
 			}
+			try {
+				localStorage.setItem("statur-obs-stamps", JSON.stringify([...stamps]));
+			} catch {}
 		}
-		requestAnimationFrame(tickPins);
+
+		function pulseFluid() {
+			window.__folioGL?.setFluid(2.6);
+			window.setTimeout(() => {
+				if (document.documentElement.dataset.scene === "observatory") {
+					window.__folioGL?.setFluid(1.45);
+				}
+			}, 900);
+		}
+
+		function selectStar(idx: number) {
+			const star = stars[idx];
+			if (!star) return;
+			activeIndex = idx;
+			stamps.add(star.id);
+			syncStamps();
+
+			pinEls.forEach((el, i) => el.classList.toggle("is-active", i === idx));
+			if (codeEl) codeEl.textContent = star.code;
+			if (titleEl) titleEl.textContent = star.title;
+			if (summaryEl) summaryEl.textContent = star.summary;
+			if (coordEl) coordEl.textContent = star.coord;
+			if (tintEl) {
+				tintEl.textContent = star.tint.toUpperCase();
+				tintEl.style.color = star.tint;
+			}
+			if (warpEl) {
+				warpEl.href = star.action === "polarity" ? "#polarity" : star.route;
+				warpEl.textContent =
+					star.action === "polarity" ? "切换黑曜 ⇄ 石纸" : "跃迁进入 ↗";
+			}
+
+			setGlobalTint(star.tint);
+			window.__folioGL?.setCam([
+				star.pos3[0] * 0.28 - 0.24,
+				star.pos3[1] * 0.22,
+				4.05,
+			]);
+			if (logEl) logEl.textContent = `LOCKED: ${star.label}`;
+		}
+
+		pinEls.forEach((btn, idx) => {
+			btn.addEventListener(
+				"click",
+				() => {
+					selectStar(idx);
+					if (stars[idx]?.action === "polarity") {
+						togglePolarity();
+						pulseFluid();
+					}
+				},
+				{ signal },
+			);
+		});
+
+		document.addEventListener(
+			"keydown",
+			(e) => {
+				if (
+					(e.target as Element)?.closest("input,textarea,[contenteditable]") ||
+					document.querySelector("dialog[open]") ||
+					document.documentElement.dataset.boot === "active" ||
+					e.ctrlKey ||
+					e.metaKey ||
+					e.altKey
+				)
+					return;
+				const num = Number(e.key);
+				if (num >= 1 && num <= stars.length) {
+					selectStar(num - 1);
+				}
+			},
+			{ signal },
+		);
+
+		warpEl?.addEventListener(
+			"click",
+			(e) => {
+				const star = stars[activeIndex];
+				if (star?.action === "polarity") {
+					e.preventDefault();
+					togglePolarity();
+					pulseFluid();
+					if (logEl) logEl.textContent = "POLARITY INVERTED";
+				}
+			},
+			{ signal },
+		);
+
+		document.querySelector("#obs-pulse")?.addEventListener(
+			"click",
+			() => {
+				pulseFluid();
+				if (logEl) logEl.textContent = "FLUID DISPERSION SURGE OK";
+			},
+			{ signal },
+		);
+
+		document.querySelector("#obs-scan")?.addEventListener(
+			"click",
+			() => {
+				clearInterval(obsScanTimer);
+				let step = 0;
+				selectStar(0);
+				obsScanTimer = window.setInterval(() => {
+					step++;
+					if (step >= stars.length) {
+						clearInterval(obsScanTimer);
+						if (logEl) logEl.textContent = `SCAN COMPLETE · ${stamps.size}/${stars.length} STAMPED`;
+						return;
+					}
+					selectStar(step);
+				}, 650);
+			},
+			{ signal },
+		);
+
+		const form = document.querySelector<HTMLFormElement>("#f-obs-form");
+		const input = document.querySelector<HTMLInputElement>("#f-obs-cmd");
+		form?.addEventListener(
+			"submit",
+			(e) => {
+				e.preventDefault();
+				const cmd = (input?.value || "").trim().toLowerCase();
+				if (input) input.value = "";
+				if (!cmd) return;
+
+				if (cmd === "help") {
+					if (logEl) logEl.textContent = "CMDS: scan | warp | pulse | polarity | blueprint | home | archive | tags | about";
+				} else if (cmd === "scan") {
+					document.querySelector<HTMLButtonElement>("#obs-scan")?.click();
+				} else if (cmd === "pulse") {
+					pulseFluid();
+					if (logEl) logEl.textContent = "FLUID PULSE TRIGGERED";
+				} else if (cmd === "polarity" || cmd === "theme") {
+					togglePolarity();
+					pulseFluid();
+					if (logEl) logEl.textContent = "POLARITY SWITCHED";
+				} else if (cmd === "blueprint" || cmd === "grid") {
+					document.querySelector<HTMLButtonElement>("[data-blueprint-toggle]")?.click();
+					if (logEl) logEl.textContent = "BLUEPRINT GRID TOGGLED";
+				} else if (cmd === "boot") {
+					document.querySelector<HTMLButtonElement>("[data-boot-trigger]")?.click();
+				} else if (cmd === "warp") {
+					const s = stars[activeIndex];
+					if (s?.action === "polarity") togglePolarity();
+					else if (s?.route) void navigate(s.route);
+				} else if (cmd === "home") {
+					void navigate("/");
+				} else if (cmd === "archive") {
+					void navigate("/archive/");
+				} else if (cmd === "tags" || cmd === "nebula") {
+					void navigate("/tags/");
+				} else if (cmd === "about") {
+					void navigate("/about/");
+				} else {
+					if (logEl) logEl.textContent = `UNKNOWN CMD "${cmd}" · TYPE help`;
+				}
+			},
+			{ signal },
+		);
+
+		function tickPins() {
+			if (signal.aborted) return;
+			if (window.innerWidth > 960 && window.__folioGL) {
+				const safeLeft = 96;
+				const safeRight = Math.max(320, window.innerWidth - 420);
+				const safeTop = 180;
+				const safeBottom = Math.max(300, window.innerHeight - 135);
+				const pts: string[] = [];
+
+				stars.forEach((star, idx) => {
+					const el = pinEls[idx];
+					if (!el) return;
+					const [px, py] = window.__folioGL!.project3D(star.pos3);
+					const x = Math.min(safeRight, Math.max(safeLeft, px));
+					const y = Math.min(safeBottom, Math.max(safeTop, py));
+					el.style.left = `${x.toFixed(1)}px`;
+					el.style.top = `${y.toFixed(1)}px`;
+					pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+
+					if (idx === activeIndex && ringEl) {
+						ringEl.setAttribute("cx", x.toFixed(1));
+						ringEl.setAttribute("cy", y.toFixed(1));
+					}
+				});
+				if (polyEl && pts.length > 1) {
+					polyEl.setAttribute("points", pts.join(" "));
+				}
+			}
+			obsRaf = requestAnimationFrame(tickPins);
+		}
+
+		syncStamps();
+		selectStar(0);
+		obsRaf = requestAnimationFrame(tickPins);
 	}
 
-	syncStamps();
-	selectStar(0);
-	requestAnimationFrame(tickPins);
+	document.addEventListener("astro:before-swap", cleanupObservatory);
+	document.addEventListener("astro:page-load", initObservatory);
 </script>

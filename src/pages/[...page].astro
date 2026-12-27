@@ -269,73 +269,79 @@ const year = new Date().getFullYear();
 <script>
 	import { setGlobalTint } from "@/scripts/folio-ui";
 
-	// 1. Category Filter
-	const filterBtns = document.querySelectorAll<HTMLButtonElement>(".f-filters [data-filter]");
-	const cards = document.querySelectorAll<HTMLElement>("#f-home-cards .f-card");
+	function initHome() {
+		const cardsWrap = document.querySelector<HTMLElement>("#f-home-cards");
+		if (!cardsWrap || cardsWrap.dataset.init) return;
+		cardsWrap.dataset.init = "1";
 
-	filterBtns.forEach((btn) => {
-		btn.addEventListener("click", () => {
-			const topic = btn.dataset.filter || "";
-			filterBtns.forEach((b) =>
-				b.setAttribute("aria-pressed", String(b === btn)),
-			);
-			cards.forEach((card) => {
-				card.hidden = !!topic && card.dataset.topic !== topic;
+		// 1. Category Filter
+		const filterBtns = document.querySelectorAll<HTMLButtonElement>(".f-filters [data-filter]");
+		const cards = document.querySelectorAll<HTMLElement>("#f-home-cards .f-card");
+
+		filterBtns.forEach((btn) => {
+			btn.addEventListener("click", () => {
+				const topic = btn.dataset.filter || "";
+				filterBtns.forEach((b) =>
+					b.setAttribute("aria-pressed", String(b === btn)),
+				);
+				cards.forEach((card) => {
+					card.hidden = !!topic && card.dataset.topic !== topic;
+				});
+				if (btn.dataset.tint) setGlobalTint(btn.dataset.tint);
 			});
-			if (btn.dataset.tint) setGlobalTint(btn.dataset.tint);
 		});
-	});
 
-	// 2. Grid / List View Switcher
-	const cardsWrap = document.querySelector<HTMLElement>("#f-home-cards");
-	const viewBtns = document.querySelectorAll<HTMLButtonElement>(".f-view-switch [data-view]");
+		// 2. Grid / List View Switcher
+		const viewBtns = document.querySelectorAll<HTMLButtonElement>(".f-view-switch [data-view]");
 
-	function applyView(mode: "grid" | "list") {
-		if (!cardsWrap) return;
-		cardsWrap.classList.toggle("is-list", mode === "list");
-		viewBtns.forEach((b) =>
-			b.setAttribute("aria-pressed", String(b.dataset.view === mode)),
-		);
+		function applyView(mode: "grid" | "list") {
+			cardsWrap?.classList.toggle("is-list", mode === "list");
+			viewBtns.forEach((b) =>
+				b.setAttribute("aria-pressed", String(b.dataset.view === mode)),
+			);
+			try {
+				localStorage.setItem("statur-home-view", mode);
+			} catch {}
+		}
+
+		viewBtns.forEach((btn) => {
+			btn.addEventListener("click", () => {
+				applyView(btn.dataset.view === "list" ? "list" : "grid");
+			});
+		});
+
 		try {
-			localStorage.setItem("statur-home-view", mode);
+			const savedView = localStorage.getItem("statur-home-view");
+			if (savedView === "list") applyView("list");
+		} catch {}
+
+		// 3. Reading Progress Memory ("已读完" + Resume Banner)
+		try {
+			const doneRaw = localStorage.getItem("statur-read-done");
+			if (doneRaw) {
+				const done = new Set<string>(JSON.parse(doneRaw));
+				document.querySelectorAll<HTMLElement>("[data-done-slug]").forEach((el) => {
+					if (el.dataset.doneSlug && done.has(el.dataset.doneSlug)) {
+						el.hidden = false;
+					}
+				});
+			}
+			const lastRaw = localStorage.getItem("statur-last-read");
+			const resumeEl = document.querySelector<HTMLAnchorElement>("#f-resume");
+			if (lastRaw && resumeEl) {
+				const last = JSON.parse(lastRaw) as {
+					url?: string;
+					title?: string;
+					pct?: number;
+				};
+				if (last.url && last.title && (last.pct ?? 0) > 8 && (last.pct ?? 0) < 95) {
+					resumeEl.href = last.url;
+					resumeEl.innerHTML = `<span>RESUME READING // 继续阅读「${last.title}」</span><span style="color: var(--f-amber);">${last.pct}% →</span>`;
+					resumeEl.hidden = false;
+				}
+			}
 		} catch {}
 	}
 
-	viewBtns.forEach((btn) => {
-		btn.addEventListener("click", () => {
-			applyView(btn.dataset.view === "list" ? "list" : "grid");
-		});
-	});
-
-	try {
-		const savedView = localStorage.getItem("statur-home-view");
-		if (savedView === "list") applyView("list");
-	} catch {}
-
-	// 3. Reading Progress Memory ("已读完" + Resume Banner)
-	try {
-		const doneRaw = localStorage.getItem("statur-read-done");
-		if (doneRaw) {
-			const done = new Set<string>(JSON.parse(doneRaw));
-			document.querySelectorAll<HTMLElement>("[data-done-slug]").forEach((el) => {
-				if (el.dataset.doneSlug && done.has(el.dataset.doneSlug)) {
-					el.hidden = false;
-				}
-			});
-		}
-		const lastRaw = localStorage.getItem("statur-last-read");
-		const resumeEl = document.querySelector<HTMLAnchorElement>("#f-resume");
-		if (lastRaw && resumeEl) {
-			const last = JSON.parse(lastRaw) as {
-				url?: string;
-				title?: string;
-				pct?: number;
-			};
-			if (last.url && last.title && (last.pct ?? 0) > 8 && (last.pct ?? 0) < 95) {
-				resumeEl.href = last.url;
-				resumeEl.innerHTML = `<span>RESUME READING // 继续阅读「${last.title}」</span><span style="color: var(--f-amber);">${last.pct}% →</span>`;
-				resumeEl.hidden = false;
-			}
-		}
-	} catch {}
+	document.addEventListener("astro:page-load", initHome);
 </script>

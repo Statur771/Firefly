@@ -267,7 +267,7 @@ html.blueprint .f-blueprint-grid {
 	}
 }
 
-/* Reading Top Progress Beam */
+/* Reading Top Progress Beam & View Transition Sweep Bar */
 #f-read-bar {
 	position: fixed;
 	top: 0;
@@ -277,7 +277,85 @@ html.blueprint .f-blueprint-grid {
 	z-index: 60;
 	transform-origin: left;
 	transform: scaleX(0);
+	opacity: 0;
+	pointer-events: none;
 	background: linear-gradient(90deg, var(--f-sky), var(--f-amber));
+	transition: opacity 280ms ease;
+}
+html[data-scene="post"] #f-read-bar {
+	opacity: 1;
+}
+
+#f-nav-sweep {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 2px;
+	z-index: 90;
+	pointer-events: none;
+	transform-origin: left;
+	transform: scaleX(0);
+	opacity: 0;
+	background: linear-gradient(90deg, var(--f-sky), var(--f-amber), var(--f-ink));
+	box-shadow: 0 0 12px color-mix(in srgb, var(--f-amber) 65%, transparent);
+}
+#f-nav-sweep.is-loading {
+	opacity: 1;
+	transform: scaleX(0.72);
+	transition: transform 650ms cubic-bezier(0.12, 0.85, 0.25, 1), opacity 140ms ease;
+}
+#f-nav-sweep.is-done {
+	opacity: 0;
+	transform: scaleX(1);
+	transition: transform 240ms var(--f-ease), opacity 320ms ease 140ms;
+}
+
+/* Cinematic View Transitions Choreography (Persistent WebGL2 + Soft Stage Glide) */
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+::view-transition-group(folio-stage) {
+	animation-duration: 380ms;
+	animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+::view-transition-old(folio-stage) {
+	animation: f-vt-out 210ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(folio-stage) {
+	animation: f-vt-in 420ms cubic-bezier(0.22, 0.61, 0.36, 1) 70ms both;
+}
+@keyframes f-vt-out {
+	from {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+		filter: blur(0);
+	}
+	to {
+		opacity: 0;
+		transform: translateY(-10px) scale(0.994);
+		filter: blur(3px);
+	}
+}
+@keyframes f-vt-in {
+	from {
+		opacity: 0;
+		transform: translateY(14px) scale(0.994);
+		filter: blur(3px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+		filter: blur(0);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-old(folio-stage),
+	::view-transition-new(folio-stage) {
+		animation: none !important;
+	}
 }
 
 /* ==========================================================================
@@ -359,7 +437,29 @@ html.blueprint .f-blueprint-grid {
 }
 .f-nav-pill > * {
 	position: relative;
+	z-index: 2;
+}
+.f-nav-slider {
+	position: absolute;
+	left: 0;
+	top: 5px;
+	bottom: 5px;
+	width: 0;
+	border-radius: 9999px;
+	background: var(--f-knock-bg);
 	z-index: 1;
+	opacity: 0;
+	pointer-events: none;
+	transition: transform 380ms cubic-bezier(0.22, 0.61, 0.36, 1),
+		width 380ms cubic-bezier(0.22, 0.61, 0.36, 1),
+		opacity 200ms ease,
+		background-color 320ms ease;
+}
+.f-nav-slider.is-ready {
+	opacity: 1;
+}
+.f-nav-slider.is-instant {
+	transition: none !important;
 }
 .f-nav-link,
 .f-nav-act {
@@ -367,7 +467,7 @@ html.blueprint .f-blueprint-grid {
 	border-radius: 9999px;
 	color: var(--f-muted);
 	white-space: nowrap;
-	transition: color 180ms ease, background-color 180ms ease;
+	transition: color 240ms ease, background-color 180ms ease;
 }
 .f-nav-link:hover,
 .f-nav-act:hover {
@@ -378,6 +478,9 @@ html.blueprint .f-blueprint-grid {
 	color: var(--f-knock-ink);
 	background: var(--f-knock-bg);
 	font-weight: 700;
+}
+.f-nav-pill.has-slider .f-nav-link[aria-current="page"] {
+	background: transparent;
 }
 .f-nav-sep {
 	width: 1px;

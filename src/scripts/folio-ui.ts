@@ -1,10 +1,13 @@
-// Global Folio UI Controller:
+// Global Folio UI Controller (Persisted across Astro ClientRouter transitions):
 // - Obsidian <-> Paper Polarity Sync (CSS + Expressive Code + WebGL2)
+// - Smooth View Transition Lifecycle + Sliding Glass Nav Capsule + 3D Particle Morph Sync
 // - Blueprint Drafting Grid (Shortcut: B)
 // - Ctrl+K / "/" Command Palette (zero keystroke leak!)
 // - Four-Corner Damped Reticle Pointer ([data-cursor])
-// - On-Demand Deterministic Rhine Boot Verification
+// - Interactive Meridian S Identity Verification Launch Console
 // - Live RA/DEC Telemetry & Scroll Millimeter Needle
+
+import type { SceneKey } from "@/scripts/folio-gl";
 
 const root = document.documentElement;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -19,12 +22,59 @@ export function setGlobalTint(hex: string): void {
 	if (label) label.textContent = hex.toUpperCase();
 }
 
-document.querySelectorAll<HTMLElement>("[data-tint]").forEach((el) => {
-	el.addEventListener("mouseenter", () => {
-		const c = el.dataset.tint;
-		if (c) setGlobalTint(c);
+function bindPageTints() {
+	document.querySelectorAll<HTMLElement>("main [data-tint]").forEach((el) => {
+		if (el.dataset.tintBound) return;
+		el.dataset.tintBound = "1";
+		el.addEventListener("mouseenter", () => {
+			const c = el.dataset.tint;
+			if (c) setGlobalTint(c);
+		});
 	});
-});
+}
+bindPageTints();
+
+// Sliding Glass Capsule Indicator + Active Route Sync
+const navPill = document.querySelector<HTMLElement>(".f-nav-pill");
+const navSlider = document.querySelector<HTMLElement>("#f-nav-slider");
+const navLinks = [...document.querySelectorAll<HTMLAnchorElement>(".f-nav-link")];
+
+function syncNavActive(instant = false) {
+	const path = location.pathname;
+	let activeLink: HTMLAnchorElement | null = null;
+	for (const link of navLinks) {
+		const href = link.getAttribute("href") || "/";
+		const active =
+			href === "/"
+				? path === "/"
+				: path.startsWith(href) ||
+					(href === "/tags/" && path.startsWith("/categories/"));
+		if (active) {
+			link.setAttribute("aria-current", "page");
+			activeLink = link;
+		} else {
+			link.removeAttribute("aria-current");
+		}
+	}
+
+	if (!navPill || !navSlider) return;
+	if (!activeLink || window.innerWidth <= 920) {
+		navSlider.classList.remove("is-ready");
+		navPill.classList.remove("has-slider");
+		return;
+	}
+
+	if (instant) navSlider.classList.add("is-instant");
+	navPill.classList.add("has-slider");
+	navSlider.style.width = `${activeLink.offsetWidth}px`;
+	navSlider.style.transform = `translate3d(${activeLink.offsetLeft}px, 0, 0)`;
+	navSlider.classList.add("is-ready");
+	if (instant) {
+		requestAnimationFrame(() => navSlider.classList.remove("is-instant"));
+	}
+}
+syncNavActive(true);
+window.addEventListener("resize", () => syncNavActive(true), { passive: true });
 
 // 2. Polarity Toggle (Obsidian <-> Archival Paper)
 const polarityBtns = document.querySelectorAll<HTMLButtonElement>("[data-polarity-toggle]");
@@ -535,27 +585,84 @@ window.addEventListener(
 	{ passive: true },
 );
 
-// 8. Scroll-Triggered Editorial Reveal
-(() => {
+// 8. Scroll-Triggered Editorial Reveal (Re-run on every Astro ClientRouter page load)
+let revealObserver: IntersectionObserver | null = null;
+function initReveals() {
+	revealObserver?.disconnect();
 	const targets = document.querySelectorAll<HTMLElement>(".f-reveal");
 	if (!targets.length) return;
 	if (reduce.matches || !("IntersectionObserver" in window)) {
 		targets.forEach((el) => el.classList.add("is-in"));
 		return;
 	}
-	const io = new IntersectionObserver(
+	revealObserver = new IntersectionObserver(
 		(entries) => {
 			for (const entry of entries) {
 				if (entry.isIntersecting) {
 					entry.target.classList.add("is-in");
-					io.unobserve(entry.target);
+					revealObserver?.unobserve(entry.target);
 				}
 			}
 		},
 		{ rootMargin: "0px 0px -48px 0px", threshold: 0.05 },
 	);
-	targets.forEach((el) => io.observe(el));
-})();
+	targets.forEach((el) => revealObserver?.observe(el));
+}
+initReveals();
+
+// Astro ClientRouter Seamless Transition Hooks (WebGL2 Morph + Polarity Preservation + Sweep Bar)
+const navSweep = document.querySelector<HTMLElement>("#f-nav-sweep");
+let sweepTimer = 0;
+
+document.addEventListener("astro:before-preparation", () => {
+	setDrawer(false);
+	if (cmdDialog?.open) cmdDialog.close();
+	if (navSweep) {
+		clearTimeout(sweepTimer);
+		navSweep.classList.remove("is-done");
+		void navSweep.offsetWidth;
+		navSweep.classList.add("is-loading");
+	}
+});
+
+document.addEventListener("astro:before-swap", (ev: Event) => {
+	const swapEv = ev as Event & { newDocument?: Document };
+	const nextRoot = swapEv.newDocument?.documentElement;
+	if (!nextRoot) return;
+	// Preserve live polarity, Expressive Code theme, Blueprint drafting grid, and verified boot state
+	nextRoot.dataset.polarity = root.dataset.polarity || "obsidian";
+	nextRoot.dataset.theme = root.dataset.theme || "one-dark-pro";
+	if (root.classList.contains("blueprint")) nextRoot.classList.add("blueprint");
+	if (root.classList.contains("reticle-on")) nextRoot.classList.add("reticle-on");
+	try {
+		if (sessionStorage.getItem("statur-verified") === "1") {
+			delete nextRoot.dataset.boot;
+		}
+	} catch {}
+});
+
+document.addEventListener("astro:after-swap", () => {
+	const nextScene = (root.dataset.scene as SceneKey) || "home";
+	const nextTint = root.dataset.tint || "#8da8bd";
+	window.__folioGL?.setScene(nextScene, nextTint);
+	setGlobalTint(nextTint);
+	syncPolarityUI();
+	syncNavActive(false);
+	if (navSweep) {
+		navSweep.classList.remove("is-loading");
+		navSweep.classList.add("is-done");
+		sweepTimer = window.setTimeout(() => {
+			navSweep.classList.remove("is-done");
+		}, 460);
+	}
+});
+
+document.addEventListener("astro:page-load", () => {
+	bindPageTints();
+	initReveals();
+	syncNavActive(false);
+	updateScroll();
+});
 
 // 9. Four-Corner Damped Reticle Pointer (Desktop Fine Mouse)
 (() => {
@@ -571,6 +678,9 @@ window.addEventListener(
 	const label = document.createElement("span");
 	layer.append(...corners, dot, label);
 	document.body.append(layer);
+	document.addEventListener("astro:after-swap", () => {
+		if (!document.body.contains(layer)) document.body.append(layer);
+	});
 
 	let x = 0;
 	let y = 0;

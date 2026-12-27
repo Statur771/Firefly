@@ -76,8 +76,11 @@ import FolioLayout from "@/layouts/FolioLayout.astro";
 </style>
 
 <script>
-	const pathEl = document.querySelector<HTMLElement>("#f-404-path");
-	if (pathEl) {
-		pathEl.textContent = `PATH: ${decodeURIComponent(location.pathname)}`;
+	function init404() {
+		const pathEl = document.querySelector<HTMLElement>("#f-404-path");
+		if (pathEl) {
+			pathEl.textContent = `PATH: ${decodeURIComponent(location.pathname)}`;
+		}
 	}
+	document.addEventListener("astro:page-load", init404);
 </script>

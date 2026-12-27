@@ -1,4 +1,5 @@
 ---
+import { ClientRouter } from "astro:transitions";
 import { profileConfig, siteConfig } from "@/config";
 import type { SceneKey } from "@/scripts/folio-gl";
 import { getSortedPosts } from "@/utils/content-utils";
@@ -61,6 +62,7 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 		<meta property="og:description" content={description} />
 		<meta property="og:url" content={canonical} />
 		<meta property="og:image" content={new URL(image || "/folio/hero_helical_spine.webp", Astro.site)} />
+		<ClientRouter />
 		<script is:inline>
 			try {
 				const saved = localStorage.getItem("statur-polarity");
@@ -77,11 +79,11 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 	</head>
 	<body>
 		<!-- Persistent Full-Bleed WebGL2 Engine + Paper Grain + Polar Star Chart -->
-		<canvas id="folio-gl" aria-hidden="true"></canvas>
-		<div class="f-grain" aria-hidden="true"></div>
-		<div class="f-blueprint-grid" aria-hidden="true"></div>
+		<canvas id="folio-gl" transition:persist="folio-gl" aria-hidden="true"></canvas>
+		<div class="f-grain" transition:persist="folio-grain" aria-hidden="true"></div>
+		<div class="f-blueprint-grid" transition:persist="folio-grid" aria-hidden="true"></div>
 
-		<svg id="f-polar-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+		<svg id="f-polar-svg" transition:persist="folio-polar" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 			<g stroke="currentColor" fill="none" stroke-width="0.85">
 				<rect x="26" y="20" width="1548" height="860" stroke-opacity="0.2" />
 				<circle cx="800" cy="450" r="145" stroke-opacity="0.32" />
@@ -95,24 +97,25 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 			</g>
 		</svg>
 
-		<div class="f-edge-ticks-top" aria-hidden="true"></div>
-		<div class="f-edge-ticks-bottom" aria-hidden="true"></div>
+		<div class="f-edge-ticks-top" transition:persist="folio-tt" aria-hidden="true"></div>
+		<div class="f-edge-ticks-bottom" transition:persist="folio-tb" aria-hidden="true"></div>
 
-		<aside class="f-margin f-margin-left" aria-hidden="true">
+		<aside class="f-margin f-margin-left" transition:persist="folio-ml" aria-hidden="true">
 			<span class="f-reg-plus">+</span>
 			<span class="f-vert-label">STATUR.TOP · ARCHIVE 2026</span>
 			<span class="f-reg-plus">+</span>
 		</aside>
-		<aside class="f-margin f-margin-right" aria-hidden="true">
+		<aside class="f-margin f-margin-right" transition:persist="folio-mr" aria-hidden="true">
 			<span class="f-reg-plus">+</span>
 			<div class="f-vert-ruler"><i class="f-vert-needle"></i></div>
 			<span class="f-vert-label f-vert-pct">00%</span>
 		</aside>
 
-		{article && <div id="f-read-bar" aria-hidden="true"></div>}
+		<div id="f-read-bar" transition:persist="folio-readbar" aria-hidden="true"></div>
+		<div id="f-nav-sweep" transition:persist="folio-sweep" aria-hidden="true"></div>
 
 		<!-- Top Perimeter Navigation -->
-		<header class="f-header">
+		<header class="f-header" transition:persist="folio-header">
 			<a class="f-brand" href="/" data-cursor="HOME">
 				<svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true">
 					<path d="M32 10A22 22 0 1 0 54 32" stroke="currentColor" stroke-width="3.6" />
@@ -132,8 +135,9 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 				</div>
 			</a>
 
-			<!-- Rhine Floating Glass Capsule Pill (Desktop) -->
+			<!-- Floating Glass Capsule Pill (Desktop) -->
 			<nav class="f-nav-pill" aria-label="主导航">
+				<span id="f-nav-slider" class="f-nav-slider" aria-hidden="true"></span>
 				{navItems.map((item) => {
 					const active =
 						item.url === "/"
@@ -188,7 +192,7 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 		</header>
 
 		<!-- Mobile Navigation Drawer -->
-		<div id="f-mobile-drawer" class="f-mobile-drawer" hidden>
+		<div id="f-mobile-drawer" class="f-mobile-drawer" transition:persist="folio-drawer" hidden>
 			{navItems.map((item) => (
 				<a href={item.url}>
 					<span>{item.label}</span>
@@ -205,10 +209,10 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 			</a>
 		</div>
 
-		<main class="f-main"><slot /></main>
+		<main class="f-main" transition:name="folio-stage" transition:animate="none"><slot /></main>
 
 		<!-- Minimal Perimeter Telemetry Footer -->
-		<footer class="f-footer">
+		<footer class="f-footer" transition:persist="folio-footer">
 			<div class="f-footer-left">
 				<button class="f-search-pill" type="button" data-cmd-open data-cursor="FIND  ⌘K">
 					<span class="f-search-label">SEARCH ARCHIVE</span>
@@ -230,7 +234,7 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 		</footer>
 
 		<!-- Global Ctrl+K Command Palette -->
-		<dialog id="folio-cmd" aria-label="全局命令与检索面板">
+		<dialog id="folio-cmd" transition:persist="folio-cmd" aria-label="全局命令与检索面板">
 			<div class="f-cmd-head">
 				<span class="f-mono" style="color: var(--f-amber); font-size: 12px;">⌘K</span>
 				<input
@@ -281,6 +285,7 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 		<!-- Interactive Identity Verification Launch Sequence -->
 		<div
 			id="folio-boot"
+			transition:persist="folio-boot"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="boot-main"

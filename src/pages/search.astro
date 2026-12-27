@@ -141,54 +141,59 @@ const quickTerms = [
 </style>
 
 <script>
-	const input = document.querySelector<HTMLInputElement>("#f-search-input");
-	const rows = [...document.querySelectorAll<HTMLAnchorElement>("#f-search-list .f-db-row")];
-	const countEl = document.querySelector<HTMLElement>("#f-search-count");
-	const emptyEl = document.querySelector<HTMLElement>("#f-search-empty");
-	const termBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-term]")];
+	function initSearch() {
+		const input = document.querySelector<HTMLInputElement>("#f-search-input");
+		if (!input || input.dataset.init) return;
+		input.dataset.init = "1";
 
-	function runSearch(query: string, syncUrl = true) {
-		const q = query.trim().toLowerCase();
-		const parts = q.split(/\s+/).filter(Boolean);
-		let shown = 0;
+		const rows = [...document.querySelectorAll<HTMLAnchorElement>("#f-search-list .f-db-row")];
+		const countEl = document.querySelector<HTMLElement>("#f-search-count");
+		const emptyEl = document.querySelector<HTMLElement>("#f-search-empty");
+		const termBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-term]")];
 
-		rows.forEach((row) => {
-			const hay = row.dataset.haystack || "";
-			const ok = !parts.length || parts.every((part) => hay.includes(part));
-			row.hidden = !ok;
-			if (ok) shown++;
+		function runSearch(query: string, syncUrl = true) {
+			const q = query.trim().toLowerCase();
+			const parts = q.split(/\s+/).filter(Boolean);
+			let shown = 0;
+
+			rows.forEach((row) => {
+				const hay = row.dataset.haystack || "";
+				const ok = !parts.length || parts.every((part) => hay.includes(part));
+				row.hidden = !ok;
+				if (ok) shown++;
+			});
+
+			if (countEl) countEl.textContent = `${shown} / ${rows.length}`;
+			if (emptyEl) emptyEl.hidden = shown > 0;
+
+			if (syncUrl) {
+				const url = new URL(location.href);
+				if (query.trim()) url.searchParams.set("q", query.trim());
+				else url.searchParams.delete("q");
+				history.replaceState(null, "", url.pathname + url.search);
+			}
+		}
+
+		input.addEventListener("input", () => runSearch(input.value));
+		termBtns.forEach((btn) => {
+			btn.addEventListener("click", () => {
+				input.value = btn.dataset.term || "";
+				runSearch(input.value);
+				input.focus();
+			});
+		});
+		document.querySelector("#f-search-reset")?.addEventListener("click", () => {
+			input.value = "";
+			runSearch("");
+			input.focus();
 		});
 
-		if (countEl) countEl.textContent = `${shown} / ${rows.length}`;
-		if (emptyEl) emptyEl.hidden = shown > 0;
-
-		if (syncUrl) {
-			const url = new URL(location.href);
-			if (query.trim()) url.searchParams.set("q", query.trim());
-			else url.searchParams.delete("q");
-			history.replaceState(null, "", url.pathname + url.search);
+		const initialQ = new URLSearchParams(location.search).get("q") || "";
+		if (initialQ) {
+			input.value = initialQ;
+			runSearch(initialQ, false);
 		}
 	}
 
-	input?.addEventListener("input", () => runSearch(input.value));
-	termBtns.forEach((btn) => {
-		btn.addEventListener("click", () => {
-			if (!input) return;
-			input.value = btn.dataset.term || "";
-			runSearch(input.value);
-			input.focus();
-		});
-	});
-	document.querySelector("#f-search-reset")?.addEventListener("click", () => {
-		if (!input) return;
-		input.value = "";
-		runSearch("");
-		input.focus();
-	});
-
-	const initialQ = new URLSearchParams(location.search).get("q") || "";
-	if (input && initialQ) {
-		input.value = initialQ;
-		runSearch(initialQ, false);
-	}
+	document.addEventListener("astro:page-load", initSearch);
 </script>

@@ -229,141 +229,167 @@ const minutes = getPostMinutes(entry.body);
 </style>
 
 <script>
-	const articleEl = document.querySelector<HTMLElement>(".f-reader-wrap");
-	const proseEl = document.querySelector<HTMLElement>("#f-prose");
-	const sizeBtn = document.querySelector<HTMLButtonElement>("#f-font-size");
-	const copyBtn = document.querySelector<HTMLButtonElement>("#f-copy-link");
-	const tocWrap = document.querySelector<HTMLElement>("#f-toc-wrap");
-	const tocList = document.querySelector<HTMLElement>("#f-toc-list");
-	const tocPct = document.querySelector<HTMLElement>("#f-toc-pct");
-	const mobToc = document.querySelector<HTMLDetailsElement>("#f-mobile-toc");
-	const mobTocList = document.querySelector<HTMLElement>("#f-mobile-toc-list");
-	const mobTocCount = document.querySelector<HTMLElement>("#f-mobile-toc-count");
+	let readerAbort: AbortController | null = null;
 
-	// 1. Copy Link Button
-	copyBtn?.addEventListener("click", async () => {
-		try {
-			await navigator.clipboard.writeText(location.href);
-			copyBtn.textContent = "已复制 ✓";
-			copyBtn.style.borderColor = "var(--f-amber)";
-			window.setTimeout(() => {
-				copyBtn.textContent = "复制链接";
-				copyBtn.style.borderColor = "";
-			}, 1800);
-		} catch {}
-	});
-
-	// 2. Font Size Switcher
-	const SIZES = [16, 17, 19];
-	let sizeIdx = 1;
-	try {
-		const saved = Number(localStorage.getItem("statur-font-size"));
-		const found = SIZES.indexOf(saved);
-		if (found >= 0) sizeIdx = found;
-	} catch {}
-
-	function applySize() {
-		const px = SIZES[sizeIdx];
-		if (proseEl) proseEl.style.setProperty("--post-size", `${px}px`);
-		if (sizeBtn) sizeBtn.textContent = `Aa ${px}`;
-		try {
-			localStorage.setItem("statur-font-size", String(px));
-		} catch {}
+	function cleanupReader() {
+		readerAbort?.abort();
+		readerAbort = null;
 	}
-	sizeBtn?.addEventListener("click", () => {
-		sizeIdx = (sizeIdx + 1) % SIZES.length;
-		applySize();
-	});
-	applySize();
 
-	// 3. Build Desktop Tracing Beam TOC & Mobile Collapsible TOC
-	const headings = proseEl
-		? [...proseEl.querySelectorAll<HTMLHeadingElement>("h2, h3")]
-		: [];
-	const tocLinks: { heading: HTMLHeadingElement; link: HTMLAnchorElement }[] = [];
+	function initReader() {
+		cleanupReader();
+		const articleEl = document.querySelector<HTMLElement>(".f-reader-wrap");
+		const proseEl = document.querySelector<HTMLElement>("#f-prose");
+		if (!articleEl || !proseEl) return;
 
-	if (tocWrap && tocList) {
-		if (!headings.length) {
-			tocWrap.hidden = true;
-		} else {
-			if (mobToc) mobToc.hidden = false;
-			if (mobTocCount) mobTocCount.textContent = `${headings.length} 节 ▾`;
+		readerAbort = new AbortController();
+		const { signal } = readerAbort;
 
-			headings.forEach((h, i) => {
-				if (!h.id) h.id = `sec-${i + 1}`;
-				const clone = h.cloneNode(true) as HTMLElement;
-				clone.querySelectorAll(".anchor, .anchor-icon").forEach((n) => n.remove());
-				const label = (clone.textContent || "")
-					.replace(/^#+\s*/, "")
-					.replace(/#+$/g, "")
-					.trim();
+		const sizeBtn = document.querySelector<HTMLButtonElement>("#f-font-size");
+		const copyBtn = document.querySelector<HTMLButtonElement>("#f-copy-link");
+		const tocWrap = document.querySelector<HTMLElement>("#f-toc-wrap");
+		const tocList = document.querySelector<HTMLElement>("#f-toc-list");
+		const tocPct = document.querySelector<HTMLElement>("#f-toc-pct");
+		const mobToc = document.querySelector<HTMLDetailsElement>("#f-mobile-toc");
+		const mobTocList = document.querySelector<HTMLElement>("#f-mobile-toc-list");
+		const mobTocCount = document.querySelector<HTMLElement>("#f-mobile-toc-count");
 
-				const a = document.createElement("a");
-				a.href = `#${h.id}`;
-				a.textContent = label;
-				if (h.tagName === "H3") a.className = "sub";
-				tocList.append(a);
-				tocLinks.push({ heading: h, link: a });
+		copyBtn?.addEventListener(
+			"click",
+			async () => {
+				try {
+					await navigator.clipboard.writeText(location.href);
+					copyBtn.textContent = "已复制 ✓";
+					copyBtn.style.borderColor = "var(--f-amber)";
+					window.setTimeout(() => {
+						copyBtn.textContent = "复制链接";
+						copyBtn.style.borderColor = "";
+					}, 1800);
+				} catch {}
+			},
+			{ signal },
+		);
 
-				if (mobTocList) {
-					const ma = document.createElement("a");
-					ma.href = `#${h.id}`;
-					ma.textContent = label;
-					if (h.tagName === "H3") ma.className = "sub";
-					ma.addEventListener("click", () => {
-						if (mobToc) mobToc.open = false;
-					});
-					mobTocList.append(ma);
-				}
-			});
+		const SIZES = [16, 17, 19];
+		let sizeIdx = 1;
+		try {
+			const saved = Number(localStorage.getItem("statur-font-size"));
+			const found = SIZES.indexOf(saved);
+			if (found >= 0) sizeIdx = found;
+		} catch {}
+
+		function applySize() {
+			const px = SIZES[sizeIdx];
+			proseEl?.style.setProperty("--post-size", `${px}px`);
+			if (sizeBtn) sizeBtn.textContent = `Aa ${px}`;
+			try {
+				localStorage.setItem("statur-font-size", String(px));
+			} catch {}
 		}
+		sizeBtn?.addEventListener(
+			"click",
+			() => {
+				sizeIdx = (sizeIdx + 1) % SIZES.length;
+				applySize();
+			},
+			{ signal },
+		);
+		applySize();
+
+		const headings = [...proseEl.querySelectorAll<HTMLHeadingElement>("h2, h3")];
+		const tocLinks: { heading: HTMLHeadingElement; link: HTMLAnchorElement }[] = [];
+
+		if (tocWrap && tocList) {
+			tocList.innerHTML = "";
+			if (mobTocList) mobTocList.innerHTML = "";
+			if (!headings.length) {
+				tocWrap.hidden = true;
+			} else {
+				if (mobToc) mobToc.hidden = false;
+				if (mobTocCount) mobTocCount.textContent = `${headings.length} 节 ▾`;
+
+				headings.forEach((h, i) => {
+					if (!h.id) h.id = `sec-${i + 1}`;
+					const clone = h.cloneNode(true) as HTMLElement;
+					clone.querySelectorAll(".anchor, .anchor-icon").forEach((n) => n.remove());
+					const label = (clone.textContent || "")
+						.replace(/^#+\s*/, "")
+						.replace(/#+$/g, "")
+						.trim();
+
+					const a = document.createElement("a");
+					a.href = `#${h.id}`;
+					a.textContent = label;
+					if (h.tagName === "H3") a.className = "sub";
+					tocList.append(a);
+					tocLinks.push({ heading: h, link: a });
+
+					if (mobTocList) {
+						const ma = document.createElement("a");
+						ma.href = `#${h.id}`;
+						ma.textContent = label;
+						if (h.tagName === "H3") ma.className = "sub";
+						ma.addEventListener("click", () => {
+							if (mobToc) mobToc.open = false;
+						});
+						mobTocList.append(ma);
+					}
+				});
+			}
+		}
+
+		document.querySelector("#f-top-btn")?.addEventListener(
+			"click",
+			() => {
+				window.scrollTo({ top: 0, behavior: "smooth" });
+			},
+			{ signal },
+		);
+
+		const slug = articleEl.dataset.postSlug || "";
+		const postTitle = articleEl.dataset.postTitle || "";
+
+		function updateReading() {
+			if (!proseEl) return;
+			const rect = proseEl.getBoundingClientRect();
+			const total = Math.max(1, proseEl.offsetHeight - window.innerHeight * 0.55);
+			const passed = Math.min(total, Math.max(0, window.innerHeight * 0.35 - rect.top));
+			const ratio = Math.min(1, Math.max(0, passed / total));
+			const pct = Math.round(ratio * 100);
+
+			if (tocList) tocList.style.setProperty("--beam-pct", `${pct}%`);
+			if (tocPct) tocPct.textContent = `${String(pct).padStart(2, "0")}%`;
+
+			let currentIdx = 0;
+			tocLinks.forEach((item, idx) => {
+				if (item.heading.getBoundingClientRect().top <= 140) currentIdx = idx;
+			});
+			tocLinks.forEach((item, idx) => {
+				if (idx === currentIdx) item.link.setAttribute("aria-current", "location");
+				else item.link.removeAttribute("aria-current");
+			});
+
+			try {
+				if (slug && postTitle) {
+					localStorage.setItem(
+						"statur-last-read",
+						JSON.stringify({ url: location.pathname, title: postTitle, pct }),
+					);
+				}
+				if (slug && pct >= 88) {
+					const raw = localStorage.getItem("statur-read-done");
+					const set = new Set<string>(raw ? JSON.parse(raw) : []);
+					set.add(slug);
+					localStorage.setItem("statur-read-done", JSON.stringify([...set]));
+				}
+			} catch {}
+		}
+
+		window.addEventListener("scroll", updateReading, { passive: true, signal });
+		window.addEventListener("resize", updateReading, { passive: true, signal });
+		updateReading();
 	}
 
-	document.querySelector("#f-top-btn")?.addEventListener("click", () => {
-		window.scrollTo({ top: 0, behavior: "smooth" });
-	});
-
-	// 4. Scroll Tracing Beam + Active Heading + Reading Persistence
-	const slug = articleEl?.dataset.postSlug || "";
-	const postTitle = articleEl?.dataset.postTitle || "";
-
-	function updateReading() {
-		if (!proseEl) return;
-		const rect = proseEl.getBoundingClientRect();
-		const total = Math.max(1, proseEl.offsetHeight - window.innerHeight * 0.55);
-		const passed = Math.min(total, Math.max(0, window.innerHeight * 0.35 - rect.top));
-		const ratio = Math.min(1, Math.max(0, passed / total));
-		const pct = Math.round(ratio * 100);
-
-		if (tocList) tocList.style.setProperty("--beam-pct", `${pct}%`);
-		if (tocPct) tocPct.textContent = `${String(pct).padStart(2, "0")}%`;
-
-		let currentIdx = 0;
-		tocLinks.forEach((item, idx) => {
-			if (item.heading.getBoundingClientRect().top <= 140) currentIdx = idx;
-		});
-		tocLinks.forEach((item, idx) => {
-			if (idx === currentIdx) item.link.setAttribute("aria-current", "location");
-			else item.link.removeAttribute("aria-current");
-		});
-
-		try {
-			if (slug && postTitle) {
-				localStorage.setItem(
-					"statur-last-read",
-					JSON.stringify({ url: location.pathname, title: postTitle, pct }),
-				);
-			}
-			if (slug && pct >= 88) {
-				const raw = localStorage.getItem("statur-read-done");
-				const set = new Set<string>(raw ? JSON.parse(raw) : []);
-				set.add(slug);
-				localStorage.setItem("statur-read-done", JSON.stringify([...set]));
-			}
-		} catch {}
-	}
-
-	window.addEventListener("scroll", updateReading, { passive: true });
-	window.addEventListener("resize", updateReading, { passive: true });
-	updateReading();
+	document.addEventListener("astro:before-swap", cleanupReader);
+	document.addEventListener("astro:page-load", initReader);
 </script>

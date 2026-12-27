@@ -270,132 +270,155 @@ const postData = posts.map((p) => ({
 		date: string;
 	}
 
-	const raw = document.querySelector("#f-nebula-data")?.textContent || "{}";
-	const { clusters = [], posts = [] } = JSON.parse(raw) as {
-		clusters: ClusterInfo[];
-		posts: PostItem[];
-	};
+	let nebulaRaf = 0;
+	let nebulaAbort: AbortController | null = null;
 
-	const clusterBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-cluster-idx]")];
-	const tagBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-tag-filter]")];
-	const badgeEl = document.querySelector<HTMLElement>("#f-dossier-badge");
-	const countEl = document.querySelector<HTMLElement>("#f-dossier-count");
-	const listEl = document.querySelector<HTMLElement>("#f-dossier-posts");
-	const archiveLink = document.querySelector<HTMLAnchorElement>("#f-dossier-archive");
-	const dossierEl = document.querySelector<HTMLElement>("#f-nebula-dossier");
-	const reticleG = document.querySelector<SVGGElement>("#f-nebula-reticle");
-	const leaderEl = document.querySelector<SVGPolylineElement>("#f-nebula-leader");
-
-	let focusPos: [number, number, number] = clusters[0]?.pos3 || [-1.25, 0.54, 0.1];
-
-	function renderDossier(label: string, matched: PostItem[], archiveHref: string) {
-		if (badgeEl) badgeEl.textContent = label;
-		if (countEl) countEl.textContent = `${matched.length} RECORDS`;
-		if (archiveLink) archiveLink.href = archiveHref;
-		if (!listEl) return;
-		listEl.innerHTML = "";
-		for (const p of matched) {
-			const a = document.createElement("a");
-			a.className = "f-dossier-link";
-			a.href = p.url;
-			a.setAttribute("data-cursor", "READ  ↗");
-			const span = document.createElement("span");
-			span.textContent = p.title;
-			const small = document.createElement("small");
-			small.className = "f-mono";
-			small.textContent = `${p.date} ↗`;
-			a.append(span, small);
-			listEl.append(a);
-		}
+	function cleanupNebula() {
+		nebulaAbort?.abort();
+		nebulaAbort = null;
+		cancelAnimationFrame(nebulaRaf);
+		nebulaRaf = 0;
 	}
 
-	function focusCluster(idx: number) {
-		const c = clusters[idx];
-		if (!c) return;
-		focusPos = c.pos3;
-		clusterBtns.forEach((b, i) => b.classList.toggle("is-active", i === idx));
-		tagBtns.forEach((b) => b.classList.remove("is-active"));
-		setGlobalTint(c.tint);
-		window.__folioGL?.setCam([c.pos3[0] * 0.32, c.pos3[1] * 0.25, 4.4]);
-		const matched = posts.filter((p) => p.category === c.name);
-		renderDossier(`CLUSTER 0${idx + 1} // ${c.name}`, matched, c.url);
-	}
+	function initNebula() {
+		cleanupNebula();
+		const dataEl = document.querySelector("#f-nebula-data");
+		if (!dataEl) return;
 
-	function focusTag(tag: string) {
-		tagBtns.forEach((b) =>
-			b.classList.toggle("is-active", (b.dataset.tagFilter || "") === tag),
-		);
-		if (!tag) {
-			clusterBtns.forEach((b) => b.classList.remove("is-active"));
-			setGlobalTint("#afa6bf");
-			window.__folioGL?.setCam([0, 0, 4.8]);
-			renderDossier("ALL SPECTRUM // 全部航志", posts, "/archive/");
-			return;
+		nebulaAbort = new AbortController();
+		const { signal } = nebulaAbort;
+
+		const { clusters = [], posts = [] } = JSON.parse(dataEl.textContent || "{}") as {
+			clusters: ClusterInfo[];
+			posts: PostItem[];
+		};
+
+		const clusterBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-cluster-idx]")];
+		const tagBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-tag-filter]")];
+		const badgeEl = document.querySelector<HTMLElement>("#f-dossier-badge");
+		const countEl = document.querySelector<HTMLElement>("#f-dossier-count");
+		const listEl = document.querySelector<HTMLElement>("#f-dossier-posts");
+		const archiveLink = document.querySelector<HTMLAnchorElement>("#f-dossier-archive");
+		const dossierEl = document.querySelector<HTMLElement>("#f-nebula-dossier");
+		const reticleG = document.querySelector<SVGGElement>("#f-nebula-reticle");
+		const leaderEl = document.querySelector<SVGPolylineElement>("#f-nebula-leader");
+		const tagStripEl = document.querySelector<HTMLElement>(".f-tag-strip");
+
+		let focusPos: [number, number, number] = clusters[0]?.pos3 || [-1.25, 0.54, 0.1];
+
+		function renderDossier(label: string, matched: PostItem[], archiveHref: string) {
+			if (badgeEl) badgeEl.textContent = label;
+			if (countEl) countEl.textContent = `${matched.length} RECORDS`;
+			if (archiveLink) archiveLink.href = archiveHref;
+			if (!listEl) return;
+			listEl.innerHTML = "";
+			for (const p of matched) {
+				const a = document.createElement("a");
+				a.className = "f-dossier-link";
+				a.href = p.url;
+				a.setAttribute("data-cursor", "READ  ↗");
+				const span = document.createElement("span");
+				span.textContent = p.title;
+				const small = document.createElement("small");
+				small.className = "f-mono";
+				small.textContent = `${p.date} ↗`;
+				a.append(span, small);
+				listEl.append(a);
+			}
 		}
-		const matched = posts.filter((p) => p.tags.includes(tag));
-		const catName = matched[0]?.category;
-		const cIdx = clusters.findIndex((c) => c.name === catName);
-		if (cIdx >= 0) {
-			focusPos = clusters[cIdx].pos3;
-			setGlobalTint(clusters[cIdx].tint);
-			window.__folioGL?.setCam([
-				focusPos[0] * 0.3,
-				focusPos[1] * 0.25,
-				4.35,
-			]);
-			clusterBtns.forEach((b, i) => b.classList.toggle("is-active", i === cIdx));
+
+		function focusCluster(idx: number) {
+			const c = clusters[idx];
+			if (!c) return;
+			focusPos = c.pos3;
+			clusterBtns.forEach((b, i) => b.classList.toggle("is-active", i === idx));
+			tagBtns.forEach((b) => b.classList.remove("is-active"));
+			setGlobalTint(c.tint);
+			window.__folioGL?.setCam([c.pos3[0] * 0.32, c.pos3[1] * 0.25, 4.4]);
+			const matched = posts.filter((p) => p.category === c.name);
+			renderDossier(`CLUSTER 0${idx + 1} // ${c.name}`, matched, c.url);
 		}
-		renderDossier(
-			`SPECTRAL TAG // #${tag}`,
-			matched,
-			`/archive/?tag=${encodeURIComponent(tag)}`,
-		);
-	}
 
-	clusterBtns.forEach((btn, idx) => {
-		btn.addEventListener("click", () => focusCluster(idx));
-	});
-	tagBtns.forEach((btn) => {
-		btn.addEventListener("click", () => focusTag(btn.dataset.tagFilter || ""));
-	});
-
-	// Animate Live Amber Reticle + 45-degree Leader Line on Desktop
-	const tagStripEl = document.querySelector<HTMLElement>(".f-tag-strip");
-	function tickReticle() {
-		if (
-			window.innerWidth > 820 &&
-			window.__folioGL &&
-			reticleG &&
-			leaderEl &&
-			dossierEl
-		) {
-			const stripBottom = tagStripEl
-				? tagStripEl.getBoundingClientRect().bottom
-				: 320;
-			const box = dossierEl.getBoundingClientRect();
-			const safeTop = Math.max(stripBottom + 56, 360);
-			const safeBottom = Math.max(safeTop + 40, window.innerHeight - 130);
-			const safeRight = Math.max(200, box.left - 72);
-			const [rawX, rawY] = window.__folioGL.project3D(focusPos);
-			const rx = Math.min(safeRight, Math.max(120, rawX));
-			const ry = Math.min(safeBottom, Math.max(safeTop, rawY));
-			reticleG.setAttribute("transform", `translate(${rx.toFixed(1)}, ${ry.toFixed(1)})`);
-
-			const targetX = box.left;
-			const targetY = box.top + 36;
-			const elbowX = Math.min(
-				targetX - 24,
-				rx + Math.max(48, Math.abs(targetY - ry) * 0.72),
+		function focusTag(tag: string) {
+			tagBtns.forEach((b) =>
+				b.classList.toggle("is-active", (b.dataset.tagFilter || "") === tag),
 			);
-			const elbowY = targetY;
-			leaderEl.setAttribute(
-				"points",
-				`${(rx + 24).toFixed(1)},${ry.toFixed(1)} ${elbowX.toFixed(1)},${elbowY.toFixed(1)} ${targetX.toFixed(1)},${targetY.toFixed(1)}`,
+			if (!tag) {
+				clusterBtns.forEach((b) => b.classList.remove("is-active"));
+				setGlobalTint("#afa6bf");
+				window.__folioGL?.setCam([0, 0, 4.8]);
+				renderDossier("ALL SPECTRUM // 全部航志", posts, "/archive/");
+				return;
+			}
+			const matched = posts.filter((p) => p.tags.includes(tag));
+			const catName = matched[0]?.category;
+			const cIdx = clusters.findIndex((c) => c.name === catName);
+			if (cIdx >= 0) {
+				focusPos = clusters[cIdx].pos3;
+				setGlobalTint(clusters[cIdx].tint);
+				window.__folioGL?.setCam([
+					focusPos[0] * 0.3,
+					focusPos[1] * 0.25,
+					4.35,
+				]);
+				clusterBtns.forEach((b, i) => b.classList.toggle("is-active", i === cIdx));
+			}
+			renderDossier(
+				`SPECTRAL TAG // #${tag}`,
+				matched,
+				`/archive/?tag=${encodeURIComponent(tag)}`,
 			);
 		}
-		requestAnimationFrame(tickReticle);
+
+		clusterBtns.forEach((btn, idx) => {
+			btn.addEventListener("click", () => focusCluster(idx), { signal });
+		});
+		tagBtns.forEach((btn) => {
+			btn.addEventListener("click", () => focusTag(btn.dataset.tagFilter || ""), {
+				signal,
+			});
+		});
+
+		function tickReticle() {
+			if (signal.aborted) return;
+			if (
+				window.innerWidth > 820 &&
+				window.__folioGL &&
+				reticleG &&
+				leaderEl &&
+				dossierEl
+			) {
+				const stripBottom = tagStripEl
+					? tagStripEl.getBoundingClientRect().bottom
+					: 320;
+				const box = dossierEl.getBoundingClientRect();
+				const safeTop = Math.max(stripBottom + 56, 360);
+				const safeBottom = Math.max(safeTop + 40, window.innerHeight - 130);
+				const safeRight = Math.max(200, box.left - 72);
+				const [rawX, rawY] = window.__folioGL.project3D(focusPos);
+				const rx = Math.min(safeRight, Math.max(120, rawX));
+				const ry = Math.min(safeBottom, Math.max(safeTop, rawY));
+				reticleG.setAttribute("transform", `translate(${rx.toFixed(1)}, ${ry.toFixed(1)})`);
+
+				const targetX = box.left;
+				const targetY = box.top + 36;
+				const elbowX = Math.min(
+					targetX - 24,
+					rx + Math.max(48, Math.abs(targetY - ry) * 0.72),
+				);
+				const elbowY = targetY;
+				leaderEl.setAttribute(
+					"points",
+					`${(rx + 24).toFixed(1)},${ry.toFixed(1)} ${elbowX.toFixed(1)},${elbowY.toFixed(1)} ${targetX.toFixed(1)},${targetY.toFixed(1)}`,
+				);
+			}
+			nebulaRaf = requestAnimationFrame(tickReticle);
+		}
+
+		if (clusters.length) focusCluster(0);
+		nebulaRaf = requestAnimationFrame(tickReticle);
 	}
 
-	if (clusters.length) focusCluster(0);
-	requestAnimationFrame(tickReticle);
+	document.addEventListener("astro:before-swap", cleanupNebula);
+	document.addEventListener("astro:page-load", initNebula);
 </script>

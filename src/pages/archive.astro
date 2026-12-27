@@ -124,60 +124,69 @@ const latestYear = posts[0]?.data.published.getFullYear() ?? new Date().getFullY
 <script>
 	import { setGlobalTint } from "@/scripts/folio-ui";
 
-	const params = new URLSearchParams(location.search);
-	const activeCat = params.get("category")?.trim() || "";
-	const activeTag = params.get("tag")?.trim() || "";
-	const uncategorized = params.get("uncategorized") === "true";
+	function initArchive() {
+		const listEl = document.querySelector("#f-archive-list");
+		if (!listEl) return;
 
-	const rows = [...document.querySelectorAll<HTMLAnchorElement>("#f-archive-list .f-db-row")];
-	const binderAll = document.querySelector<HTMLAnchorElement>("[data-binder-all]");
-	const binderCats = [...document.querySelectorAll<HTMLAnchorElement>("[data-binder-cat]")];
-	const filterBar = document.querySelector<HTMLElement>("#f-archive-filter");
-	const filterLabel = document.querySelector<HTMLElement>("#f-archive-filter-label");
-	const subEl = document.querySelector<HTMLElement>("#f-db-sub");
-	const emptyEl = document.querySelector<HTMLElement>("#f-archive-empty");
+		const params = new URLSearchParams(location.search);
+		const activeCat = params.get("category")?.trim() || "";
+		const activeTag = params.get("tag")?.trim() || "";
+		const uncategorized = params.get("uncategorized") === "true";
 
-	if (activeCat || activeTag || uncategorized) {
-		let matched = 0;
-		let firstTint = "";
-		rows.forEach((row) => {
-			const cat = row.dataset.category || "";
-			const tags = (row.dataset.tags || "")
-				.split(",")
-				.map((t) => t.trim().toLowerCase())
-				.filter(Boolean);
-			const ok = uncategorized
-				? !cat
-				: activeCat
-					? cat === activeCat
-					: tags.includes(activeTag.toLowerCase());
-			row.hidden = !ok;
-			if (ok) {
-				matched++;
-				if (!firstTint && row.dataset.tint) firstTint = row.dataset.tint;
+		const rows = [...listEl.querySelectorAll<HTMLAnchorElement>(".f-db-row")];
+		const binderAll = document.querySelector<HTMLAnchorElement>("[data-binder-all]");
+		const binderCats = [...document.querySelectorAll<HTMLAnchorElement>("[data-binder-cat]")];
+		const filterBar = document.querySelector<HTMLElement>("#f-archive-filter");
+		const filterLabel = document.querySelector<HTMLElement>("#f-archive-filter-label");
+		const subEl = document.querySelector<HTMLElement>("#f-db-sub");
+		const emptyEl = document.querySelector<HTMLElement>("#f-archive-empty");
+
+		if (activeCat || activeTag || uncategorized) {
+			let matched = 0;
+			let firstTint = "";
+			rows.forEach((row) => {
+				const cat = row.dataset.category || "";
+				const tags = (row.dataset.tags || "")
+					.split(",")
+					.map((t) => t.trim().toLowerCase())
+					.filter(Boolean);
+				const ok = uncategorized
+					? !cat
+					: activeCat
+						? cat === activeCat
+						: tags.includes(activeTag.toLowerCase());
+				row.hidden = !ok;
+				if (ok) {
+					matched++;
+					if (!firstTint && row.dataset.tint) firstTint = row.dataset.tint;
+				}
+			});
+
+			if (binderAll) binderAll.removeAttribute("aria-current");
+			binderCats.forEach((link) => {
+				if (activeCat && link.dataset.binderCat === activeCat) {
+					link.setAttribute("aria-current", "page");
+					if (link.dataset.tint) setGlobalTint(link.dataset.tint);
+				} else {
+					link.removeAttribute("aria-current");
+				}
+			});
+			if (!activeCat && firstTint) setGlobalTint(firstTint);
+
+			if (filterBar && filterLabel) {
+				filterLabel.textContent = uncategorized
+					? `FILTER // 未分类 (${matched})`
+					: activeCat
+						? `CATEGORY // ${activeCat} (${matched})`
+						: `TAG // #${activeTag} (${matched})`;
+				filterBar.hidden = false;
 			}
-		});
-
-		if (binderAll) binderAll.removeAttribute("aria-current");
-		binderCats.forEach((link) => {
-			if (activeCat && link.dataset.binderCat === activeCat) {
-				link.setAttribute("aria-current", "page");
-				if (link.dataset.tint) setGlobalTint(link.dataset.tint);
+			if (subEl) {
+				subEl.textContent = `当前命中 ${String(matched).padStart(2, "0")} 篇航志 · INTERNAL DATABASE`;
 			}
-		});
-		if (!activeCat && firstTint) setGlobalTint(firstTint);
-
-		if (filterBar && filterLabel) {
-			filterLabel.textContent = uncategorized
-				? `FILTER // 未分类 (${matched})`
-				: activeCat
-					? `CATEGORY // ${activeCat} (${matched})`
-					: `TAG // #${activeTag} (${matched})`;
-			filterBar.hidden = false;
+			if (emptyEl) emptyEl.hidden = matched > 0;
 		}
-		if (subEl) {
-			subEl.textContent = `当前命中 ${String(matched).padStart(2, "0")} 篇航志 · INTERNAL DATABASE`;
-		}
-		if (emptyEl) emptyEl.hidden = matched > 0;
 	}
+
+	document.addEventListener("astro:page-load", initArchive);
 </script>

@@ -164,14 +164,25 @@ const { Content } = await render(about);
 	import { setGlobalTint } from "@/scripts/folio-ui";
 
 	const TINTS = ["#d5a07f", "#8da8bd", "#b5c8bc", "#afa6bf", "#ddb788"];
-	let idx = 0;
-	const btn = document.querySelector<HTMLButtonElement>("#f-freq-btn");
-	btn?.addEventListener("click", () => {
-		idx = (idx + 1) % TINTS.length;
-		const next = TINTS[idx];
-		setGlobalTint(next);
-		window.__folioGL?.setFluid(2.2);
-		window.setTimeout(() => window.__folioGL?.setFluid(0.48), 950);
-		btn.textContent = `◈ 当前频段 ${next.toUpperCase()}`;
-	});
+
+	function initAbout() {
+		const btn = document.querySelector<HTMLButtonElement>("#f-freq-btn");
+		if (!btn || btn.dataset.init) return;
+		btn.dataset.init = "1";
+		let idx = 0;
+		btn.addEventListener("click", () => {
+			idx = (idx + 1) % TINTS.length;
+			const next = TINTS[idx];
+			setGlobalTint(next);
+			window.__folioGL?.setFluid(2.2);
+			window.setTimeout(() => {
+				if (document.documentElement.dataset.scene === "about") {
+					window.__folioGL?.setFluid(0.48);
+				}
+			}, 950);
+			btn.textContent = `◈ 当前频段 ${next.toUpperCase()}`;
+		});
+	}
+
+	document.addEventListener("astro:page-load", initAbout);
 </script>
