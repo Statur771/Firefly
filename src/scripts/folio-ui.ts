@@ -76,55 +76,322 @@ drawer?.querySelectorAll("a").forEach((a) => {
 	a.addEventListener("click", () => setDrawer(false));
 });
 
-// 5. Replayable Rhine Deterministic Boot Overlay
+// 5. Interactive Identity Verification Launch Console (Press-and-Hold / Space / Auto-Scan)
 const bootEl = document.querySelector<HTMLElement>("#folio-boot");
-let bootTimers: number[] = [];
-function closeBoot() {
-	for (const id of bootTimers) clearTimeout(id);
-	bootTimers = [];
-	if (!bootEl) return;
-	bootEl.classList.remove("is-fading");
-	bootEl.hidden = true;
+const bootPad = document.querySelector<HTMLButtonElement>("#boot-pad");
+const bootRing = document.querySelector<SVGCircleElement>("#boot-ring");
+const bootPctEl = document.querySelector<HTMLElement>("#boot-pct");
+const bootStepEl = document.querySelector<HTMLElement>("#boot-step");
+const bootMainEl = document.querySelector<HTMLElement>("#boot-main");
+const bootHintEl = document.querySelector<HTMLElement>("#boot-hint");
+const bootProgEl = document.querySelector<HTMLElement>("#boot-prog");
+const bootHashEl = document.querySelector<HTMLElement>("#boot-hash");
+const bootStampText = document.querySelector<HTMLElement>("#boot-stamp-text");
+const bootCallsign = document.querySelector<HTMLInputElement>("#boot-callsign");
+const hudIdEl = document.querySelector<HTMLElement>("#f-hud-id");
+
+const RING_CIRC = 465;
+let bootProgress = 0;
+let bootHolding = false;
+let bootAuto = false;
+let bootVerified = false;
+let bootRaf = 0;
+let bootLastTime = 0;
+let bootAudioCtx: AudioContext | null = null;
+let bootLastTickStep = -1;
+let bootFinishTimers: number[] = [];
+
+function getCallsign(): string {
+	const raw = (bootCallsign?.value || "").trim().toUpperCase();
+	return raw || "OBSERVER-771";
 }
+
+function syncCallsignHud() {
+	const id = getCallsign();
+	if (hudIdEl) hudIdEl.textContent = `ID: ${id}`;
+	try {
+		localStorage.setItem("statur-callsign", id);
+	} catch {}
+}
+
+try {
+	const savedId = localStorage.getItem("statur-callsign");
+	if (savedId && bootCallsign) bootCallsign.value = savedId;
+	else if (bootCallsign) {
+		const code = String(100 + (Math.floor(Math.random() * 899)));
+		bootCallsign.value = `OBSERVER-${code}`;
+	}
+	syncCallsignHud();
+} catch {}
+
+bootCallsign?.addEventListener("input", syncCallsignHud);
+
+function bootTone(freq: number, dur = 0.045, gainVal = 0.025) {
+	try {
+		const AudioCtor =
+			window.AudioContext ||
+			(window as unknown as { webkitAudioContext?: typeof AudioContext })
+				.webkitAudioContext;
+		if (!AudioCtor) return;
+		if (!bootAudioCtx) bootAudioCtx = new AudioCtor();
+		if (bootAudioCtx.state === "suspended") void bootAudioCtx.resume();
+		const osc = bootAudioCtx.createOscillator();
+		const g = bootAudioCtx.createGain();
+		osc.type = "sine";
+		osc.frequency.value = freq;
+		g.gain.setValueAtTime(gainVal, bootAudioCtx.currentTime);
+		g.gain.exponentialRampToValueAtTime(0.0001, bootAudioCtx.currentTime + dur);
+		osc.connect(g);
+		g.connect(bootAudioCtx.destination);
+		osc.start();
+		osc.stop(bootAudioCtx.currentTime + dur);
+	} catch {}
+}
+
+function randomSig(): string {
+	const chars = "0123456789ABCDEF";
+	const seg = () =>
+		Array.from(
+			{ length: 4 },
+			() => chars[Math.floor(Math.random() * chars.length)],
+		).join("");
+	return `SIG: ${seg()}-${seg()}-${seg()}`;
+}
+
+function isBootOpen(): boolean {
+	return root.dataset.boot === "active";
+}
+
+function renderBootVisuals() {
+	const p = Math.min(1, Math.max(0, bootProgress));
+	const pct = Math.round(p * 100);
+	if (bootRing) {
+		bootRing.style.strokeDashoffset = String(RING_CIRC * (1 - p));
+	}
+	if (bootPctEl) bootPctEl.textContent = `${String(pct).padStart(2, "0")}%`;
+	if (bootProgEl) bootProgEl.style.width = `${pct}%`;
+
+	if (bootVerified) return;
+
+	if (p <= 0.01) {
+		if (bootStepEl) bootStepEl.textContent = "IDENTITY VERIFICATION REQUIRED";
+		if (bootMainEl) bootMainEl.textContent = "HOLD TO VERIFY";
+	} else if (p < 0.4) {
+		if (bootStepEl) bootStepEl.textContent = "READING ORBITAL SIGNATURE...";
+		if (bootMainEl) bootMainEl.textContent = "SCANNING BIOMETRICS";
+	} else if (p < 0.8) {
+		if (bootStepEl) bootStepEl.textContent = "SYNCHRONIZING ARCHIVE KEY...";
+		if (bootMainEl) bootMainEl.textContent = "VERIFYING CLEARANCE";
+	} else {
+		if (bootStepEl) bootStepEl.textContent = "CLEARANCE MATCHED // LOCKING";
+		if (bootMainEl) bootMainEl.textContent = "AUTHORIZING ACCESS";
+	}
+
+	const step = Math.floor(p * 8);
+	if ((bootHolding || bootAuto) && step > bootLastTickStep && step > 0) {
+		bootLastTickStep = step;
+		bootTone(340 + step * 52, 0.04, 0.022);
+		if (bootHashEl) bootHashEl.textContent = randomSig();
+	}
+}
+
+function clearBootTimers() {
+	for (const id of bootFinishTimers) clearTimeout(id);
+	bootFinishTimers = [];
+	cancelAnimationFrame(bootRaf);
+	bootRaf = 0;
+}
+
+function closeBoot(immediate = false) {
+	clearBootTimers();
+	bootHolding = false;
+	bootAuto = false;
+	try {
+		sessionStorage.setItem("statur-verified", "1");
+	} catch {}
+	syncCallsignHud();
+	if (!bootEl) {
+		delete root.dataset.boot;
+		return;
+	}
+	if (immediate || reduce.matches) {
+		bootEl.classList.remove("is-holding", "is-verified", "is-warn", "is-opening");
+		delete root.dataset.boot;
+		return;
+	}
+	bootEl.classList.add("is-opening");
+	window.__folioGL?.setFluid(2.35);
+	bootFinishTimers.push(
+		window.setTimeout(() => {
+			const scene = root.dataset.scene;
+			const baseFluid =
+				scene === "observatory"
+					? 1.45
+					: scene === "post"
+						? 0.08
+						: scene === "error"
+							? 0.9
+							: 0.42;
+			window.__folioGL?.setFluid(baseFluid);
+			bootEl.classList.remove("is-holding", "is-verified", "is-warn", "is-opening");
+			delete root.dataset.boot;
+		}, 680),
+	);
+}
+
+function completeVerification() {
+	if (bootVerified || !bootEl) return;
+	bootVerified = true;
+	bootHolding = false;
+	bootAuto = false;
+	bootProgress = 1;
+	renderBootVisuals();
+
+	const id = getCallsign();
+	syncCallsignHud();
+	bootEl.classList.remove("is-holding", "is-warn");
+	bootEl.classList.add("is-verified");
+	if (bootStepEl) bootStepEl.textContent = "CLEARANCE AUTHORIZED // CHANNEL OPEN";
+	if (bootMainEl) bootMainEl.textContent = "ACCESS GRANTED";
+	if (bootHintEl) bootHintEl.textContent = `欢迎进入档案通道，${id}`;
+	if (bootStampText) bootStampText.textContent = `ID CONFIRMED : ${id} // WELCOME`;
+	if (bootHashEl) bootHashEl.textContent = "SIG: VERIFIED-OK-2026";
+
+	bootTone(523.25, 0.14, 0.032);
+	bootFinishTimers.push(window.setTimeout(() => bootTone(659.25, 0.18, 0.03), 90));
+	bootFinishTimers.push(window.setTimeout(() => bootTone(783.99, 0.24, 0.028), 180));
+	bootFinishTimers.push(window.setTimeout(() => closeBoot(false), 620));
+}
+
+function tickBoot(now: number) {
+	bootRaf = 0;
+	const dt = Math.min(0.05, Math.max(0.001, (now - bootLastTime) / 1000));
+	bootLastTime = now;
+
+	if (bootVerified) return;
+
+	if (bootHolding || bootAuto) {
+		const speed = bootAuto ? 1.05 : 1.18;
+		bootProgress = Math.min(1, bootProgress + dt * speed);
+		renderBootVisuals();
+		if (bootProgress >= 1) {
+			completeVerification();
+			return;
+		}
+		bootRaf = requestAnimationFrame(tickBoot);
+	} else if (bootProgress > 0) {
+		bootProgress = Math.max(0, bootProgress - dt * 1.65);
+		renderBootVisuals();
+		if (bootProgress > 0) bootRaf = requestAnimationFrame(tickBoot);
+	}
+}
+
+function startBootHold() {
+	if (!isBootOpen() || bootVerified || !bootEl) return;
+	bootHolding = true;
+	bootEl.classList.remove("is-warn");
+	bootEl.classList.add("is-holding");
+	if (bootHintEl) bootHintEl.textContent = "正在核验轨道签名，请保持按住直至 100%…";
+	if (!bootRaf) {
+		bootLastTime = performance.now();
+		bootRaf = requestAnimationFrame(tickBoot);
+	}
+}
+
+function stopBootHold() {
+	if (!bootHolding || bootVerified || !bootEl) return;
+	bootHolding = false;
+	if (!bootAuto) {
+		bootEl.classList.remove("is-holding");
+		if (bootProgress > 0.06 && bootProgress < 1) {
+			bootEl.classList.add("is-warn");
+			if (bootStepEl) bootStepEl.textContent = "SIGNAL INTERRUPTED // RETRY";
+			if (bootHintEl) {
+				bootHintEl.textContent = "核验中断：请按住星盘不松开至 100%，或点下方「一键快速核验」";
+			}
+			bootTone(210, 0.09, 0.024);
+		}
+		bootLastTickStep = -1;
+		if (!bootRaf) {
+			bootLastTime = performance.now();
+			bootRaf = requestAnimationFrame(tickBoot);
+		}
+	}
+}
+
 function playBoot() {
 	if (!bootEl) return;
-	closeBoot();
-	bootEl.hidden = false;
-	const step = bootEl.querySelector<HTMLElement>("#boot-step")!;
-	const main = bootEl.querySelector<HTMLElement>("#boot-main")!;
-	const bar = bootEl.querySelector<HTMLElement>("#boot-bar")!;
-	const prog = bootEl.querySelector<HTMLElement>("#boot-prog")!;
-	step.textContent = "ACCESS PERMISSION REQUIRED";
-	main.textContent = "SYNTHESIZE INFORMATION";
-	bar.style.opacity = "0";
-	prog.style.width = "18%";
-
-	bootTimers.push(
-		window.setTimeout(() => {
-			step.textContent = "ID CONFIRMED : STATUR · REQUEST RECEIVED";
-			main.textContent = "START PROCESSING...";
-			prog.style.width = "58%";
-		}, 620),
-	);
-	bootTimers.push(
-		window.setTimeout(() => {
-			step.textContent = "PERMISSION AUTHORIZED // ORBITAL SCAN OK";
-			main.textContent = "WELCOME TO";
-			bar.style.opacity = "1";
-			prog.style.width = "100%";
-		}, 1350),
-	);
-	bootTimers.push(
-		window.setTimeout(() => {
-			bootEl.classList.add("is-fading");
-		}, 2250),
-	);
-	bootTimers.push(window.setTimeout(closeBoot, 2850));
+	clearBootTimers();
+	bootProgress = 0;
+	bootHolding = false;
+	bootAuto = false;
+	bootVerified = false;
+	bootLastTickStep = -1;
+	bootEl.classList.remove("is-holding", "is-verified", "is-warn", "is-opening");
+	root.dataset.boot = "active";
+	if (bootHintEl) {
+		bootHintEl.innerHTML =
+			"按住中央星盘印记（或按住 <kbd>SPACE</kbd> 键）完成身份核验";
+	}
+	renderBootVisuals();
 }
+
+bootEl?.addEventListener(
+	"pointermove",
+	(e: PointerEvent) => {
+		bootEl.style.setProperty("--boot-mx", `${e.clientX}px`);
+		bootEl.style.setProperty("--boot-my", `${e.clientY}px`);
+	},
+	{ passive: true },
+);
+
+bootPad?.addEventListener("pointerdown", (e) => {
+	e.preventDefault();
+	startBootHold();
+});
+bootPad?.addEventListener("contextmenu", (e) => e.preventDefault());
+window.addEventListener("pointerup", stopBootHold);
+window.addEventListener("pointercancel", stopBootHold);
+
+document.querySelector("#boot-auto")?.addEventListener("click", () => {
+	if (!isBootOpen() || bootVerified || !bootEl) return;
+	bootAuto = true;
+	bootEl.classList.remove("is-warn");
+	bootEl.classList.add("is-holding");
+	if (bootHintEl) bootHintEl.textContent = "已启动快速自动核验序列…";
+	if (!bootRaf) {
+		bootLastTime = performance.now();
+		bootRaf = requestAnimationFrame(tickBoot);
+	}
+});
+
+document.querySelector("#boot-skip")?.addEventListener("click", () => closeBoot(false));
+
 document.querySelectorAll("[data-boot-trigger]").forEach((btn) => {
 	btn.addEventListener("click", playBoot);
 });
-document.querySelector("#boot-skip")?.addEventListener("click", closeBoot);
+
+window.addEventListener("keydown", (e) => {
+	if (!isBootOpen() || bootVerified) return;
+	if ((e.target as Element)?.closest("input,textarea")) {
+		if (e.key === "Enter") {
+			e.preventDefault();
+			bootCallsign?.blur();
+			document.querySelector<HTMLButtonElement>("#boot-auto")?.click();
+		}
+		return;
+	}
+	if (e.code === "Space" && !e.repeat) {
+		e.preventDefault();
+		startBootHold();
+	}
+});
+
+window.addEventListener("keyup", (e) => {
+	if (e.code === "Space") stopBootHold();
+});
+
+if (isBootOpen()) renderBootVisuals();
 
 // 6. Global Ctrl+K / "/" Command Palette (Deferred Focus — Zero Leaked "/")
 const cmdDialog = document.querySelector<HTMLDialogElement>("#folio-cmd");
@@ -219,10 +486,10 @@ document.addEventListener(
 				cmdDialog.close();
 			}
 			setDrawer(false);
-			closeBoot();
+			if (isBootOpen()) closeBoot(false);
 			return;
 		}
-		if (typing || document.querySelector("dialog[open]") || e.ctrlKey || e.metaKey || e.altKey)
+		if (typing || document.querySelector("dialog[open]") || isBootOpen() || e.ctrlKey || e.metaKey || e.altKey)
 			return;
 		if (e.key === "/") {
 			e.preventDefault();
@@ -347,7 +614,7 @@ window.addEventListener(
 			!media.matches ||
 			!(node instanceof Element) ||
 			document.querySelector("dialog[open]") ||
-			!bootEl?.hidden ||
+			isBootOpen() ||
 			node.closest(
 				"input,textarea,select,iframe,.f-prose,.expressive-code,pre,code",
 			)
