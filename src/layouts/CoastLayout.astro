@@ -1,5 +1,6 @@
 ---
 import { profileConfig, siteConfig } from "@/config";
+import Finder from "@/components/coast/Finder.astro";
 import Glyph from "@/components/coast/Glyph.astro";
 import "@/styles/coast.css";
 import "@/styles/studio.css";
@@ -47,7 +48,7 @@ const links = [["/", "首页", "home"], ["/archive/", "归档", "folder"], ["/ta
 				</nav>
 				<div class="tools">
 					<a class="tool" href="https://space.bilibili.com/693326930" aria-label="哔哩哔哩" title="哔哩哔哩"><Glyph name="bilibili" size={21}/></a>
-					<a href="/search/" class="tool" aria-label="搜索文章" title="搜索文章（/）"><Glyph name="search" size={23}/></a>
+					<a href="/search/" class="tool" aria-label="搜索文章" title="快速查找（Ctrl / ⌘ + K）"><Glyph name="search" size={23}/></a>
 					<span class="divider"></span>
 					<button id="theme" class="tool" title="切换明暗主题" aria-label="夜间模式"><Glyph name="moon" size={22}/><Glyph name="sun" size={23}/></button>
 					<button class="tool" id="menu" aria-label="导航菜单" aria-controls="main-nav" aria-expanded="false"><Glyph name="menu"/><span aria-hidden="true">×</span></button>
@@ -55,6 +56,7 @@ const links = [["/", "首页", "home"], ["/archive/", "归档", "folder"], ["/ta
 			</div>
 		</header>
 		<main><slot /></main>
+		{!island && <Finder />}
 		<footer class="wrap foot">
 			<span>© {new Date().getFullYear()} {profileConfig.name}</span>
 			<div><a href="/island/">像素小岛</a> · <a href="https://github.com/Statur771">GitHub</a> · <a href="https://github.com/Motues/Momo">设计参考 Momo</a> · <a href="/rss.xml">RSS 订阅</a></div>
@@ -80,7 +82,16 @@ const links = [["/", "首页", "home"], ["/archive/", "归档", "folder"], ["/ta
 						if(!location.hash && !scrollY && ratio>0 && ratio<.98)window.scrollTo({top:(root.scrollHeight-innerHeight)*ratio,behavior:"instant"});
 					}catch{}
 				});
-				addEventListener("pagehide",()=>{try{localStorage.setItem(key,String(scrollY/Math.max(1,root.scrollHeight-innerHeight)))}catch{}});
+				function remember(){
+					try {
+						const ratio=Math.min(1,scrollY/Math.max(1,root.scrollHeight-innerHeight));
+						localStorage.setItem(key,String(ratio));
+						if(ratio>.03 && ratio<.98) localStorage.setItem("statur-last",location.pathname);
+						else if(localStorage.getItem("statur-last")===location.pathname)localStorage.removeItem("statur-last");
+					}catch{}
+				}
+				addEventListener("pagehide",remember);
+				document.addEventListener("visibilitychange",()=>{if(document.hidden)remember()});
 				const measure = () => progress.style.transform = "scaleX(" + window.scrollY / Math.max(1, root.scrollHeight - innerHeight) + ")";
 				addEventListener("scroll", measure, { passive: true });
 				addEventListener("load", measure);
@@ -104,12 +115,12 @@ const links = [["/", "首页", "home"], ["/archive/", "归档", "folder"], ["/ta
 			});
 			document.addEventListener("keydown", e => {
 				if (e.key === "Escape") menuOpen(false);
-				if (e.defaultPrevented) return;
+				if (e.defaultPrevented || document.querySelector("dialog[open]")) return;
 				if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target as Element).closest("input,textarea,[contenteditable]")) {
 					e.preventDefault();
 					const field = document.querySelector<HTMLInputElement>("#query");
 					if (field) field.focus();
-					else window.location.assign("/search/");
+					else document.querySelector<HTMLAnchorElement>('.tools a[href="/search/"]')?.click();
 				}
 			});
 		</script>

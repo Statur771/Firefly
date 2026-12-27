@@ -1,0 +1,22 @@
+---
+import Glyph from "./Glyph.astro";
+import { getSortedPosts } from "@/utils/content-utils";
+import { getPostUrlBySlug } from "@/utils/url-utils";
+const posts = (await getSortedPosts()).filter(p=>!p.data.password);
+---
+<dialog id="finder" aria-label="快速查找">
+	<form method="get" action="/search/">
+		<Glyph name="search" size={21}/>
+		<input name="q" type="search" autofocus autocomplete="off" placeholder="搜索文章、标签或页面…" aria-label="快速查找" />
+		<button type="button" aria-label="关闭搜索">Esc</button>
+	</form>
+	<div class="results">
+		{posts.map(({id,data})=><a href={getPostUrlBySlug(id)} data-keys={[...data.tags,data.description].join(" ")}><span>{data.title}</span><small>{data.category}</small></a>)}
+		{[["归档","/archive/"],["标签","/tags/"],["关于我","/about/"],["像素小岛","/island/"]].map(([label,path])=><a href={path}><span>{label}</span><small>页面</small></a>)}
+		<a href="/search/" class="deep-link"><span>搜索全文</span><small>→</small></a>
+	</div>
+	<div class="finder-hint">↑ ↓ 选择　　Enter 打开　　Esc 关闭</div>
+</dialog>
+<script>
+	import "@/scripts/journal";
+</script>
