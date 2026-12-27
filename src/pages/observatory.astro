@@ -33,10 +33,10 @@ const COORDS = [
 
 const postStars: StarNode[] = posts.map((p, idx) => ({
 	id: `post-${idx + 1}`,
-	code: `STAR // ${["α-01", "β-02", "γ-03"][idx]}`,
-	label: `${["α-01", "β-02", "γ-03"][idx]} ${p.data.category || "航志"}`,
+	code: `BEACON // ${["α-01", "β-02", "γ-03"][idx]}`,
+	label: `${["α-01", "β-02", "γ-03"][idx]} ${p.data.category || "文章"}`,
 	title: p.data.title,
-	summary: p.data.description || "进入文章正文，阅读完整记录与技术细节。",
+	summary: p.data.description || "进入文章正文，阅读完整记录与细节。",
 	route: getPostUrlBySlug(p.id),
 	tint: getCategoryTint(p.data.category, idx),
 	coord: COORDS[idx],
@@ -47,11 +47,11 @@ const stars: StarNode[] = [
 	...postStars,
 	{
 		id: "profile",
-		code: "STAR // δ-04",
-		label: "δ-04 观测员档案",
-		title: "Statur · 观测员名录与频段",
+		code: "BEACON // δ-04",
+		label: "δ-04 关于 Statur",
+		title: "Statur · 个人档案与频段",
 		summary:
-			"Bilibili UID 693326930 · GitHub @Statur771。查看三支柱宣言、个人简介与站外坐标。",
+			"Bilibili UID 693326930 · GitHub @Statur771。查看博客结构、个人介绍与站外链接。",
 		route: "/about/",
 		tint: "#afa6bf",
 		coord: "RA 21h 08m · DEC +38°",
@@ -59,11 +59,11 @@ const stars: StarNode[] = [
 	},
 	{
 		id: "polarity",
-		code: "STAR // ε-05",
-		label: "ε-05 极性灯塔",
-		title: "CleanRoom 极性反转（黑曜 ⇄ 档案石纸）",
+		code: "BEACON // ε-05",
+		label: "ε-05 极性切换",
+		title: "视觉极性切换（黑曜 ⇄ 档案石纸）",
 		summary:
-			"在深空黑曜实验室与暖调档案石纸两重世界之间瞬时切换，同时触发 WebGL2 流体色散脉冲。",
+			"在深空黑曜与暖调石纸两重面貌之间瞬时反转，同时触发 WebGL2 粒子流体脉冲。",
 		route: "ACTION // POLARITY",
 		action: "polarity",
 		tint: "#ddb788",
@@ -74,17 +74,38 @@ const stars: StarNode[] = [
 ---
 <FolioLayout
 	title="星穹观测台"
-	description="CleanRoom 3D 交互式粒子星穹观测台：拖动鼠标搅动流体粒子场，点选星标跃迁至各篇航志与档案。"
+	description="交互式 3D 粒子星穹观测台：拖动指针拨动空间星尘，点选信标或按 1-5 键快速切换文章与档案。"
 	scene="observatory"
 	tint="#b5c8bc"
 	fullStage
 >
+	<!-- Live 3D Constellation Connector Lines (Desktop) -->
+	<svg id="f-obs-lines" class="f-obs-lines" aria-hidden="true">
+		<polyline
+			id="f-obs-poly"
+			fill="none"
+			stroke="currentColor"
+			stroke-opacity="0.22"
+			stroke-width="1"
+			stroke-dasharray="3 5"
+		/>
+		<circle
+			id="f-obs-ring"
+			r="22"
+			fill="none"
+			stroke="var(--f-amber)"
+			stroke-opacity="0.55"
+			stroke-width="1"
+			stroke-dasharray="4 4"
+		/>
+	</svg>
+
 	<section class="f-obs-stage" aria-label="星穹观测台">
-		<div class="f-obs-head">
-			<span class="f-knockout">CLEANROOM // 3D OBSERVATORY</span>
+		<div class="f-obs-head f-rise">
+			<span class="f-knockout">OBSERVATORY // 3D SPACE</span>
 			<h1>星穹观测台</h1>
 			<p>
-				移动指针扰动 13,500 颗实时 WebGL2 粒子流体场。点选空间信标收集 5 枚观测印记，或用下方控制台直接跃迁。
+				移动指针扰动实时粒子流体场。点选空间信标或按数字键 1–5 锁定目标、收集 5 枚观测印记，也可以直接输入终端指令。
 			</p>
 		</div>
 
@@ -104,7 +125,7 @@ const stars: StarNode[] = [
 		</div>
 
 		<!-- Right Telemetry Dossier Rail -->
-		<aside class="f-obs-rail f-chamfer-sm" aria-label="信标遥测详情">
+		<aside class="f-obs-rail f-chamfer-sm f-rise f-d2" aria-label="信标遥测详情">
 			<div class="f-obs-rail-top">
 				<span id="obs-code" class="f-mono" style="font-size: 11px; color: var(--f-amber);">
 					{stars[0].code}
@@ -156,7 +177,7 @@ const stars: StarNode[] = [
 		</aside>
 
 		<!-- Bottom Interactive Command Terminal -->
-		<form id="f-obs-form" class="f-obs-term" autocomplete="off">
+		<form id="f-obs-form" class="f-obs-term f-rise f-d3" autocomplete="off">
 			<span style="color: var(--f-amber);">STATUR@OBS:~$</span>
 			<input
 				id="f-obs-cmd"
@@ -165,7 +186,7 @@ const stars: StarNode[] = [
 				aria-label="观测台命令行"
 			/>
 			<span id="f-obs-log" style="color: var(--f-muted); font-size: 11px;">
-				READY · {stars.length} BEACONS ONLINE
+				KEYS 1–5 · {stars.length} BEACONS ONLINE
 			</span>
 		</form>
 	</section>
@@ -174,6 +195,15 @@ const stars: StarNode[] = [
 <script is:inline id="f-obs-data" type="application/json" set:html={JSON.stringify(stars)} />
 
 <style>
+	.f-obs-lines {
+		position: fixed;
+		inset: 0;
+		width: 100vw;
+		height: 100vh;
+		pointer-events: none;
+		z-index: 12;
+		color: var(--f-ink);
+	}
 	.f-obs-rail-top {
 		display: flex;
 		align-items: center;
@@ -229,6 +259,9 @@ const stars: StarNode[] = [
 		gap: 8px;
 	}
 	@media (max-width: 960px) {
+		.f-obs-lines {
+			display: none;
+		}
 		.f-obs-pins {
 			position: static;
 			height: auto;
@@ -279,9 +312,11 @@ const stars: StarNode[] = [
 	const warpEl = document.querySelector<HTMLAnchorElement>("#obs-warp");
 	const stampCountEl = document.querySelector<HTMLElement>("#obs-stamp-count");
 	const logEl = document.querySelector<HTMLElement>("#f-obs-log");
+	const polyEl = document.querySelector<SVGPolylineElement>("#f-obs-poly");
+	const ringEl = document.querySelector<SVGCircleElement>("#f-obs-ring");
 
 	let activeIndex = 0;
-	let stamps = new Set<string>([stars[0]?.id || ""]);
+	const stamps = new Set<string>([stars[0]?.id || ""]);
 	try {
 		const saved = localStorage.getItem("statur-obs-stamps");
 		if (saved) {
@@ -346,6 +381,22 @@ const stars: StarNode[] = [
 				pulseFluid();
 			}
 		});
+	});
+
+	// Number Keys 1-5 Quick Beacon Lock
+	document.addEventListener("keydown", (e) => {
+		if (
+			(e.target as Element)?.closest("input,textarea,[contenteditable]") ||
+			document.querySelector("dialog[open]") ||
+			e.ctrlKey ||
+			e.metaKey ||
+			e.altKey
+		)
+			return;
+		const num = Number(e.key);
+		if (num >= 1 && num <= stars.length) {
+			selectStar(num - 1);
+		}
 	});
 
 	warpEl?.addEventListener("click", (e) => {
@@ -421,13 +472,15 @@ const stars: StarNode[] = [
 		}
 	});
 
-	// Live 3D Projection Loop for Desktop Star Beacons
+	// Live 3D Projection Loop for Desktop Beacons + Constellation Connector Lines
 	function tickPins() {
 		if (window.innerWidth > 960 && window.__folioGL) {
 			const safeLeft = 96;
 			const safeRight = Math.max(320, window.innerWidth - 420);
 			const safeTop = 180;
 			const safeBottom = Math.max(300, window.innerHeight - 135);
+			const pts: string[] = [];
+
 			stars.forEach((star, idx) => {
 				const el = pinEls[idx];
 				if (!el) return;
@@ -436,7 +489,16 @@ const stars: StarNode[] = [
 				const y = Math.min(safeBottom, Math.max(safeTop, py));
 				el.style.left = `${x.toFixed(1)}px`;
 				el.style.top = `${y.toFixed(1)}px`;
+				pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+
+				if (idx === activeIndex && ringEl) {
+					ringEl.setAttribute("cx", x.toFixed(1));
+					ringEl.setAttribute("cy", y.toFixed(1));
+				}
 			});
+			if (polyEl && pts.length > 1) {
+				polyEl.setAttribute("points", pts.join(" "));
+			}
 		}
 		requestAnimationFrame(tickPins);
 	}

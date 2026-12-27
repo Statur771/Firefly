@@ -1,6 +1,7 @@
 ---
 import { getEntry, render } from "astro:content";
 import FolioLayout from "@/layouts/FolioLayout.astro";
+import { getCategoryUrl } from "@/utils/url-utils";
 
 const about = await getEntry("spec", "about");
 if (!about) throw new Error("About page content not found");
@@ -8,60 +9,84 @@ const { Content } = await render(about);
 ---
 <FolioLayout
 	title="关于我"
-	description="Statur 个人档案：群星、科技与先锋极简主义实验记录，含 Bilibili 与 GitHub 坐标。"
+	description="你好，我是 Statur。这里记录技术笔记、设计随笔与写作手记，以及 Bilibili 与 GitHub 坐标。"
 	image="/folio/sculpture_infinity_glass.webp"
 	scene="about"
 	tint="#d5a07f"
 >
-	<!-- Rhine-Inspired Monumental 3-Column Pillars over Live 3D Infinity Sculpture -->
-	<section class="f-pillars" aria-label="核心理念三支柱">
-		<div class="f-pillar" data-tint="#8da8bd">
-			<span class="f-mono" style="font-size: 11px; color: var(--f-sky);">
-				01 // OBSERVATION
-			</span>
+	<!-- Interactive 3-Column Pillars over Live 3D Infinity Sculpture -->
+	<section class="f-pillars" aria-label="三大内容分区">
+		<a
+			class="f-pillar f-rise"
+			href={getCategoryUrl("技术笔记")}
+			data-tint="#8da8bd"
+			data-cursor="CODE  ↗"
+		>
+			<div class="f-pillar-top">
+				<span class="f-mono" style="font-size: 11px; color: var(--f-sky);">
+					01 // 技术笔记
+				</span>
+				<span class="f-pillar-arrow">↗</span>
+			</div>
 			<div>
-				<h2>STARS</h2>
+				<h2>CODE</h2>
 				<p>
-					以深空星图与轨道坐标为母题，把零散灵感沉淀为长期可检索的标本与航志。
+					把建站、前端架构、图形着色器与踩过的坑拆开写透，留成日后也能反复翻阅的工程笔记。
 				</p>
 			</div>
-		</div>
+		</a>
 
-		<div class="f-pillar" data-tint="#b5c8bc">
-			<span class="f-mono" style="font-size: 11px; color: var(--f-mint);">
-				02 // ARCHITECTURE
-			</span>
+		<a
+			class="f-pillar f-rise f-d1"
+			href={getCategoryUrl("设计随笔")}
+			data-tint="#d5a07f"
+			data-cursor="CRAFT  ↗"
+		>
+			<div class="f-pillar-top">
+				<span class="f-mono" style="font-size: 11px; color: var(--f-copper);">
+					02 // 设计随笔
+				</span>
+				<span class="f-pillar-arrow">↗</span>
+			</div>
 			<div>
-				<h2>TECH</h2>
+				<h2>CRAFT</h2>
 				<p>
-					追求零冗余的现代前端工程、WebGL2 实时粒子着色器与低延迟边缘交付。
+					琢磨光影、比例、字距与交互阻尼，让界面保持克制、呼吸感与长久耐看的秩序。
 				</p>
 			</div>
-		</div>
+		</a>
 
-		<div class="f-pillar" data-tint="#d5a07f">
-			<span class="f-mono" style="font-size: 11px; color: var(--f-copper);">
-				03 // AVANT-GARDE
-			</span>
+		<a
+			class="f-pillar f-rise f-d2"
+			href={getCategoryUrl("写作手记")}
+			data-tint="#b5c8bc"
+			data-cursor="NOTES  ↗"
+		>
+			<div class="f-pillar-top">
+				<span class="f-mono" style="font-size: 11px; color: var(--f-mint);">
+					03 // 写作手记
+				</span>
+				<span class="f-pillar-arrow">↗</span>
+			</div>
 			<div>
-				<h2>PIONEER</h2>
+				<h2>NOTES</h2>
 				<p>
-					在深空黑曜与档案石纸两重极性之间自由切换，保留纯粹的建筑留白与秩序。
+					用 Markdown 记下生活里一闪而过的念头与写作方法，让散落的思考沉淀为长期档案。
 				</p>
 			</div>
-		</div>
+		</a>
 	</section>
 
-	<section class="f-wrap f-about-grid" aria-label="观测员详细档案">
-		<aside class="f-avatar-card f-chamfer-sm">
-			<img src="/folio/avatar_cat_star_emblem.webp" alt="Statur 星猫徽章" />
+	<section class="f-wrap f-about-grid" aria-label="关于 Statur">
+		<aside class="f-avatar-card f-chamfer-sm f-reveal">
+			<img src="/folio/avatar_cat_star_emblem.webp" alt="Statur 头像徽章" />
 			<div>
 				<span class="f-knockout">ID CONFIRMED : STATUR</span>
 				<p class="f-mono" style="margin: 12px 0 0; font-size: 11.5px; line-height: 1.8; color: var(--f-muted);">
-					SECTOR : FRONTEND &amp; VISUAL LAB<br />
+					FOCUS : CODE · INTERFACE · WRITING<br />
 					BILIBILI : UID 693326930<br />
 					GITHUB : @Statur771<br />
-					EPOCH : SINCE 2026.07.29
+					SINCE : 2026.07.29
 				</p>
 			</div>
 
@@ -72,7 +97,7 @@ const { Content } = await render(about);
 				style="justify-content: center;"
 				data-cursor="RESONATE"
 			>
-				◈ 激荡轨道共振波
+				◈ 切换粒子频段
 			</button>
 
 			<div class="f-about-links">
@@ -100,7 +125,7 @@ const { Content } = await render(about);
 			</div>
 		</aside>
 
-		<article class="f-prose-shell">
+		<article class="f-prose-shell f-reveal">
 			<figure class="f-about-banner-wrap">
 				<img
 					class="f-about-banner f-chamfer-sm"
@@ -108,7 +133,7 @@ const { Content } = await render(about);
 					alt="无限符号玻璃晶体雕塑"
 				/>
 				<figcaption class="f-mono" style="margin-top: 8px; font-size: 11px; color: var(--f-muted);">
-					FIG. 00 // STATUR LAB · CONTINUOUS ORBITAL MONUMENT
+					FIG. 00 // STATUR · PERSONAL ARCHIVE
 				</figcaption>
 			</figure>
 			<div class="f-prose">
@@ -147,6 +172,6 @@ const { Content } = await render(about);
 		setGlobalTint(next);
 		window.__folioGL?.setFluid(2.2);
 		window.setTimeout(() => window.__folioGL?.setFluid(0.48), 950);
-		btn.textContent = `◈ 共振频段 ${next.toUpperCase()}`;
+		btn.textContent = `◈ 当前频段 ${next.toUpperCase()}`;
 	});
 </script>

@@ -1,6 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="10" fill="#0b0e12"/>
-  <path d="M18 22C11.5 22 7 26.2 7 32C7 37.8 11.5 42 18 42C25.2 42 29.8 36.2 32 32C34.2 27.8 38.8 22 46 22C52.5 22 57 26.2 57 32C57 37.8 52.5 42 46 42C38.8 42 34.2 36.2 32 32C29.8 27.8 25.2 22 18 22Z" stroke="#f2f4f2" stroke-width="2.8" stroke-linecap="round"/>
-  <path d="M14 32H22M18 28V36" stroke="#ddb788" stroke-width="2.2"/>
-  <path d="M42 32H50" stroke="#8da8bd" stroke-width="2.2"/>
+	<rect width="64" height="64" fill="#07090b" />
+	<rect x="2" y="2" width="60" height="60" stroke="#2a3338" stroke-width="1.5" />
+	<!-- Open Astrolabe Outer Circle -->
+	<path d="M32 11A21 21 0 1 0 53 32" stroke="#f2f4f2" stroke-width="3.8" />
+	<!-- Dual Polarity Semicircles Forming Negative-Space S -->
+	<path d="M32 18.5A6.75 6.75 0 0 0 32 32A6.75 6.75 0 0 1 32 45.5" stroke="#f2f4f2" stroke-width="4" />
+	<line x1="16" y1="32" x2="48" y2="32" stroke="#8da8bd" stroke-width="1.8" stroke-dasharray="2.5 3" />
+	<!-- North-East Amber Star Diamond -->
+	<path d="M47 11L49.4 16L54.4 18.4L49.4 20.8L47 25.8L44.6 20.8L39.6 18.4L44.6 16Z" fill="#ddb788" />
+	<circle cx="32" cy="25.25" r="2.5" fill="#8da8bd" />
+	<circle cx="32" cy="38.75" r="2.5" fill="#ddb788" />
 </svg>

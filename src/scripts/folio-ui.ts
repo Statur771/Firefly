@@ -268,7 +268,29 @@ window.addEventListener(
 	{ passive: true },
 );
 
-// 8. Four-Corner Damped Reticle Pointer (Desktop Fine Mouse)
+// 8. Scroll-Triggered Editorial Reveal
+(() => {
+	const targets = document.querySelectorAll<HTMLElement>(".f-reveal");
+	if (!targets.length) return;
+	if (reduce.matches || !("IntersectionObserver" in window)) {
+		targets.forEach((el) => el.classList.add("is-in"));
+		return;
+	}
+	const io = new IntersectionObserver(
+		(entries) => {
+			for (const entry of entries) {
+				if (entry.isIntersecting) {
+					entry.target.classList.add("is-in");
+					io.unobserve(entry.target);
+				}
+			}
+		},
+		{ rootMargin: "0px 0px -48px 0px", threshold: 0.05 },
+	);
+	targets.forEach((el) => io.observe(el));
+})();
+
+// 9. Four-Corner Damped Reticle Pointer (Desktop Fine Mouse)
 (() => {
 	const media = matchMedia(
 		"(hover:hover) and (pointer:fine) and (min-width:921px) and (prefers-reduced-motion:no-preference)",

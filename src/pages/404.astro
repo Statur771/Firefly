@@ -2,26 +2,31 @@
 import FolioLayout from "@/layouts/FolioLayout.astro";
 ---
 <FolioLayout
-	title="信号丢失 · 404"
-	description="404：当前坐标超出已知星域，该页面已迁移或尚未绘制。"
+	title="页面未找到 · 404"
+	description="404：当前路径没有对应记录，该页面可能已迁移或尚未创建。"
 	scene="error"
 	tint="#e84a27"
 >
 	<div class="f-404-bg" aria-hidden="true">404</div>
 
-	<section class="f-404" aria-label="404 信号丢失">
-		<div class="f-wrap f-404-card">
-			<span class="f-knockout" style="background: var(--f-signal); color: #f2f4f2;">
-				ACCESS DENIED // SIGNAL LOST
-			</span>
+	<section class="f-404" aria-label="404 页面未找到">
+		<div class="f-wrap f-404-card f-rise">
+			<div class="f-404-head">
+				<span class="f-knockout" style="background: var(--f-signal); color: #f2f4f2;">
+					SIGNAL LOST // 404
+				</span>
+				<span id="f-404-path" class="f-mono" style="font-size: 11.5px; color: var(--f-muted);">
+					PATH: /404
+				</span>
+			</div>
 			<h1>当前坐标超出已知航线</h1>
 			<p>
-				目标扇区未返回有效遥测数据，该页面可能已被移除、重命名或尚未绘制。你可以立即返回轨道主星、跃迁至星穹观测台，或按
+				目标路径没有返回有效记录，该页面可能已被移除、重命名或尚未绘制。你可以返回首页、进入星穹观测台，或按
 				<code class="f-mono">Ctrl + K</code> / <code class="f-mono">/</code> 检索全站。
 			</p>
 			<div class="f-404-actions">
 				<a class="f-btn f-btn-solid" href="/" data-cursor="HOME  ↗">
-					返回轨道首页 ↗
+					返回首页 ↗
 				</a>
 				<a class="f-btn" href="/observatory/" data-cursor="ATLAS  ↗">
 					星穹观测台 ↗
@@ -47,6 +52,13 @@ import FolioLayout from "@/layouts/FolioLayout.astro";
 		background: var(--f-panel);
 		backdrop-filter: blur(14px);
 	}
+	.f-404-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+	}
 	.f-404-card h1 {
 		margin: 18px 0 12px;
 		font: 800 clamp(26px, 4vw, 40px)/1.2 var(--f-cn-serif);
@@ -62,3 +74,10 @@ import FolioLayout from "@/layouts/FolioLayout.astro";
 		gap: 10px;
 	}
 </style>
+
+<script>
+	const pathEl = document.querySelector<HTMLElement>("#f-404-path");
+	if (pathEl) {
+		pathEl.textContent = `PATH: ${decodeURIComponent(location.pathname)}`;
+	}
+</script>

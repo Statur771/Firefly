@@ -1,6 +1,6 @@
-// Zero-dependency 2-Pass WebGL2 Spatial Engine for Statur Lab
-// Pass 1: Procedural CleanRoom corrugated architectural walls + volumetric mineral nebula + film grain
-// Pass 2: 14,000-particle 3D spatial sculptures + GPU cursor fluid dispersion
+// Zero-dependency 2-Pass WebGL2 Spatial Engine for Statur
+// Pass 1: Procedural corrugated architectural walls + volumetric mineral nebula + film grain
+// Pass 2: 13,500-particle 3D spatial sculptures + starlight scintillation + GPU cursor fluid dispersion
 
 export type SceneKey =
 	| "home"
@@ -244,8 +244,9 @@ void main() {
 	vec3 darkCol = (darkBase + darkGlow + darkRibs) * (0.64 + 0.36 * vig);
 
 	vec3 paperBase = vec3(0.918, 0.910, 0.882);
-	vec3 paperRibs = vec3(-0.024) * pow(ribNormal, 3.0) * uRib;
-	vec3 paperCol = mix(paperBase, vec3(0.94, 0.90, 0.86), 0.22 * spot) + paperRibs - vec3(0.032) * (1.0 - vig);
+	vec3 paperRibs = vec3(-0.020) * pow(ribNormal, 3.0) * uRib;
+	vec3 paperTint = mix(vec3(0.92, 0.90, 0.86), vec3(0.86, 0.89, 0.94), 0.35 * centerLight);
+	vec3 paperCol = mix(paperBase, paperTint, 0.32 * spot + 0.16 * mist) + paperRibs - vec3(0.028) * (1.0 - vig);
 
 	vec3 col = mix(darkCol, paperCol, uPaper);
 	col += (hash(gl_FragCoord.xy + fract(uTime) * 100.0) - 0.5) * 0.02;
@@ -268,6 +269,7 @@ uniform float uDpr;
 out vec4 vRand;
 out float vEnergy;
 out float vDepth;
+out float vTwinkle;
 
 mat2 rot(float a) {
 	float c = cos(a), s = sin(a);
@@ -305,6 +307,7 @@ void main() {
 	vRand = aRand;
 	vEnergy = clamp(inf + velMag * inf * 0.6, 0.0, 1.0);
 	vDepth = clamp(1.0 - (-zSafe - 1.5) / 7.2, 0.14, 1.0);
+	vTwinkle = 0.78 + 0.22 * sin(uTime * (1.6 + aRand.w * 2.4) + aRand.x * 31.4);
 }`;
 
 const PT_FS = `#version 300 es
@@ -312,6 +315,7 @@ precision highp float;
 in vec4 vRand;
 in float vEnergy;
 in float vDepth;
+in float vTwinkle;
 out vec4 fragColor;
 
 uniform vec3 uTint;
@@ -321,17 +325,22 @@ uniform float uDim;
 void main() {
 	float r = length(gl_PointCoord - 0.5) * 2.0;
 	if (r > 1.0) discard;
-	float core = exp(-r * r * 5.4);
-	float halo = pow(1.0 - r, 2.2) * 0.44;
-	float alpha = (core + halo) * vDepth * uDim;
+	float core = exp(-r * r * 5.6);
+	float halo = pow(1.0 - r, 2.3) * 0.42;
+	float alpha = (core + halo) * vDepth * uDim * mix(1.0, vTwinkle, step(0.62, vRand.z));
 
 	vec3 colB = vec3(0.867, 0.718, 0.533);
-	vec3 darkCol = mix(uTint, colB, step(0.76, vRand.z));
-	darkCol = mix(darkCol, vec3(0.95, 0.96, 0.95), core * 0.62 + vEnergy * 0.5);
+	vec3 darkCol = mix(uTint, colB, step(0.78, vRand.z));
+	darkCol = mix(darkCol, vec3(0.96, 0.97, 0.96), core * 0.65 + vEnergy * 0.52);
 
-	vec3 paperCol = mix(vec3(0.11, 0.13, 0.16), vec3(0.910, 0.290, 0.153), step(0.75, vRand.z) + vEnergy * 0.62);
+	// Archival Stone Paper polarity: Klein Blue + architectural charcoal + vermilion highlights
+	vec3 klein = vec3(0.078, 0.247, 0.776);
+	vec3 ink = vec3(0.095, 0.115, 0.145);
+	vec3 vermilion = vec3(0.910, 0.290, 0.153);
+	vec3 paperBasePt = mix(ink, klein, step(0.42, vRand.w));
+	vec3 paperCol = mix(paperBasePt, vermilion, clamp(step(0.84, vRand.z) + vEnergy * 0.68, 0.0, 1.0));
 	vec3 finalCol = mix(darkCol, paperCol, uPaper);
-	fragColor = vec4(finalCol, clamp(alpha * mix(0.82, 0.66, uPaper), 0.0, 1.0));
+	fragColor = vec4(finalCol, clamp(alpha * mix(0.84, 0.64, uPaper), 0.0, 1.0));
 }`;
 
 const canvas = document.querySelector<HTMLCanvasElement>("#folio-gl");

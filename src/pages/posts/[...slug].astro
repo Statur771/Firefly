@@ -64,21 +64,32 @@ const minutes = getPostMinutes(entry.body);
 	>
 		<KatexManager />
 
-		<header class="f-reader-header f-chamfer">
+		<header class="f-reader-header f-chamfer f-rise">
 			<div class="f-reader-top">
 				<a href="/archive/" data-cursor="ARCHIVE  ←">← 返回星库</a>
 				<span>
 					ARCHIVE {String(index).padStart(2, "0")} / {String(total).padStart(2, "0")}
 				</span>
-				<button
-					id="f-font-size"
-					type="button"
-					class="f-size-btn"
-					aria-label="切换正文字号"
-					data-cursor="SIZE  Aa"
-				>
-					Aa 17
-				</button>
+				<div style="display: inline-flex; align-items: center; gap: 8px;">
+					<button
+						id="f-copy-link"
+						type="button"
+						class="f-size-btn"
+						aria-label="复制文章链接"
+						data-cursor="COPY  ↗"
+					>
+						复制链接
+					</button>
+					<button
+						id="f-font-size"
+						type="button"
+						class="f-size-btn"
+						aria-label="切换正文字号"
+						data-cursor="SIZE  Aa"
+					>
+						Aa 17
+					</button>
+				</div>
 			</div>
 
 			<h1>{title}</h1>
@@ -97,7 +108,7 @@ const minutes = getPostMinutes(entry.body);
 		</header>
 
 		{cover && (
-			<figure class="f-cover-fig">
+			<figure class="f-cover-fig f-rise f-d1">
 				<img class="f-reader-cover f-chamfer-sm" src={cover} alt={title} />
 				<figcaption class="f-cover-cap f-mono">
 					<span>FIG. {String(index).padStart(2, "0")} // {title}</span>
@@ -108,8 +119,17 @@ const minutes = getPostMinutes(entry.body);
 			</figure>
 		)}
 
+		<!-- Mobile Collapsible TOC Accordion (visible <= 980px) -->
+		<details id="f-mobile-toc" class="f-mobile-toc" hidden>
+			<summary>
+				<span>CONTENTS / 本文目录</span>
+				<span id="f-mobile-toc-count" class="f-mono" style="color: var(--f-muted);"></span>
+			</summary>
+			<nav id="f-mobile-toc-list" class="f-mobile-toc-list" aria-label="移动端文章目录"></nav>
+		</details>
+
 		<div class="f-reader-grid">
-			<div class="f-prose-shell">
+			<div class="f-prose-shell f-rise f-d2">
 				<div id="f-prose" class="f-prose">
 					{password ? (
 						<EncryptedPost password={password} hint={passwordHint} slug={entry.id}>
@@ -212,11 +232,28 @@ const minutes = getPostMinutes(entry.body);
 	const articleEl = document.querySelector<HTMLElement>(".f-reader-wrap");
 	const proseEl = document.querySelector<HTMLElement>("#f-prose");
 	const sizeBtn = document.querySelector<HTMLButtonElement>("#f-font-size");
+	const copyBtn = document.querySelector<HTMLButtonElement>("#f-copy-link");
 	const tocWrap = document.querySelector<HTMLElement>("#f-toc-wrap");
 	const tocList = document.querySelector<HTMLElement>("#f-toc-list");
 	const tocPct = document.querySelector<HTMLElement>("#f-toc-pct");
+	const mobToc = document.querySelector<HTMLDetailsElement>("#f-mobile-toc");
+	const mobTocList = document.querySelector<HTMLElement>("#f-mobile-toc-list");
+	const mobTocCount = document.querySelector<HTMLElement>("#f-mobile-toc-count");
 
-	// 1. Font Size Switcher
+	// 1. Copy Link Button
+	copyBtn?.addEventListener("click", async () => {
+		try {
+			await navigator.clipboard.writeText(location.href);
+			copyBtn.textContent = "已复制 ✓";
+			copyBtn.style.borderColor = "var(--f-amber)";
+			window.setTimeout(() => {
+				copyBtn.textContent = "复制链接";
+				copyBtn.style.borderColor = "";
+			}, 1800);
+		} catch {}
+	});
+
+	// 2. Font Size Switcher
 	const SIZES = [16, 17, 19];
 	let sizeIdx = 1;
 	try {
@@ -239,7 +276,7 @@ const minutes = getPostMinutes(entry.body);
 	});
 	applySize();
 
-	// 2. Build Aceternity Tracing Beam TOC
+	// 3. Build Desktop Tracing Beam TOC & Mobile Collapsible TOC
 	const headings = proseEl
 		? [...proseEl.querySelectorAll<HTMLHeadingElement>("h2, h3")]
 		: [];
@@ -249,19 +286,35 @@ const minutes = getPostMinutes(entry.body);
 		if (!headings.length) {
 			tocWrap.hidden = true;
 		} else {
+			if (mobToc) mobToc.hidden = false;
+			if (mobTocCount) mobTocCount.textContent = `${headings.length} 节 ▾`;
+
 			headings.forEach((h, i) => {
 				if (!h.id) h.id = `sec-${i + 1}`;
 				const clone = h.cloneNode(true) as HTMLElement;
 				clone.querySelectorAll(".anchor, .anchor-icon").forEach((n) => n.remove());
-				const a = document.createElement("a");
-				a.href = `#${h.id}`;
-				a.textContent = (clone.textContent || "")
+				const label = (clone.textContent || "")
 					.replace(/^#+\s*/, "")
 					.replace(/#+$/g, "")
 					.trim();
+
+				const a = document.createElement("a");
+				a.href = `#${h.id}`;
+				a.textContent = label;
 				if (h.tagName === "H3") a.className = "sub";
 				tocList.append(a);
 				tocLinks.push({ heading: h, link: a });
+
+				if (mobTocList) {
+					const ma = document.createElement("a");
+					ma.href = `#${h.id}`;
+					ma.textContent = label;
+					if (h.tagName === "H3") ma.className = "sub";
+					ma.addEventListener("click", () => {
+						if (mobToc) mobToc.open = false;
+					});
+					mobTocList.append(ma);
+				}
 			});
 		}
 	}
@@ -270,7 +323,7 @@ const minutes = getPostMinutes(entry.body);
 		window.scrollTo({ top: 0, behavior: "smooth" });
 	});
 
-	// 3. Scroll Tracing Beam + Active Heading + Reading Persistence
+	// 4. Scroll Tracing Beam + Active Heading + Reading Persistence
 	const slug = articleEl?.dataset.postSlug || "";
 	const postTitle = articleEl?.dataset.postTitle || "";
 

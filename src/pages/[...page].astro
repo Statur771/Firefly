@@ -30,42 +30,42 @@ const dispatches = page.data.slice(0, 3);
 const year = new Date().getFullYear();
 ---
 <FolioLayout
-	title={isFirst ? undefined : `航志 · 第 ${page.currentPage} 页`}
+	title={isFirst ? undefined : `文章 · 第 ${page.currentPage} 页`}
 	scene="home"
 	tint="#8da8bd"
 >
 	{isFirst && (
 		<section class="f-hero" aria-label="主视口">
-			<div class="f-hero-watermark" aria-hidden="true">STELLAR</div>
+			<div class="f-hero-watermark" aria-hidden="true">STATUR</div>
 			<div class="f-wrap f-hero-grid">
 				<div>
-					<div class="f-hero-eyebrow">
-						<span class="f-knockout">STATUR LAB.LLC.</span>
-						<span>ORBITAL EDITION · VOL. 01 · {year}</span>
+					<div class="f-hero-eyebrow f-rise">
+						<span class="f-knockout">STATUR.TOP</span>
+						<span>ISSUE 01 · ARCHIVE · {year}</span>
 					</div>
 
-					<h1 class="f-hero-title">
-						STELLAR
-						<em>PIONEER</em>
+					<h1 class="f-hero-title f-rise f-d1">
+						STATUR
+						<em>FOLIO</em>
 					</h1>
 
-					<p class="f-hero-cn">群星 · 科技 · 先锋 · 极简</p>
+					<p class="f-hero-cn f-rise f-d2">代码、界面与慢下来的字句</p>
 
-					<p class="f-hero-lead">
-						写代码，画界面，记录深空与海岸之间的每一次实验。在这里，文字是轨道上的标本，也是可交互的工程图纸。
+					<p class="f-hero-lead f-rise f-d3">
+						这里收着技术笔记、设计随笔与写作手记。去掉多余的噪音，只在黑曜与纸页之间，把每一次实验和想法认真留下来。
 					</p>
 
-					<div class="f-hero-actions">
+					<div class="f-hero-actions f-rise f-d4">
 						<a class="f-btn f-btn-solid" href="/observatory/" data-cursor="ATLAS  ↗">
 							进入星穹观测台 ↗
 						</a>
 						<a class="f-btn" href="#archive-stream" data-cursor="READ  ↓">
-							阅读精选航志 ↓
+							浏览全部文章 ↓
 						</a>
 					</div>
 
-					<div class="f-explore-bar" aria-label="快速导航">
-						<span>EXPLORE //</span>
+					<div class="f-explore-bar f-rise f-d5" aria-label="快速导航">
+						<span>TOPICS //</span>
 						{categories.map((cat, idx) => (
 							<a
 								href={getCategoryUrl(cat)}
@@ -76,13 +76,13 @@ const year = new Date().getFullYear();
 							</a>
 						))}
 						<a href="/tags/" data-tint="#afa6bf" data-cursor="NEBULA  →">光谱星云</a>
-						<a href="/about/" data-tint="#d5a07f" data-cursor="ABOUT  →">观测员档案</a>
+						<a href="/about/" data-tint="#d5a07f" data-cursor="ABOUT  →">关于我</a>
 					</div>
 				</div>
 
-				<aside class="f-dispatch-panel" aria-label="最新航志速览">
+				<aside class="f-dispatch-panel f-rise f-d3" aria-label="最近更新">
 					<div class="f-dispatch-head">
-						<span>LATEST DISPATCH // {String(page.total).padStart(2, "0")} RECORDS</span>
+						<span>RECENT // {String(page.total).padStart(2, "0")} ENTRIES</span>
 						<span style="color: var(--f-amber);">HOVER TO TINT</span>
 					</div>
 					{dispatches.map((entry, idx) => {
@@ -92,6 +92,7 @@ const year = new Date().getFullYear();
 								class="f-dispatch-row"
 								href={getPostUrlBySlug(entry.id)}
 								data-tint={tint}
+								style={`--row-tint: ${tint};`}
 								data-cursor="READ  ↗"
 							>
 								<div>
@@ -104,6 +105,10 @@ const year = new Date().getFullYear();
 							</a>
 						);
 					})}
+					<a class="f-dispatch-foot" href="/archive/" data-cursor="ARCHIVE  →">
+						<span>VIEW COMPLETE INDEX</span>
+						<span>/ARCHIVE →</span>
+					</a>
 				</aside>
 			</div>
 		</section>
@@ -111,21 +116,21 @@ const year = new Date().getFullYear();
 
 	<section class="f-section" id="archive-stream" aria-label="文章图录">
 		<div class="f-wrap">
-			<div class="f-sec-head">
+			<div class="f-sec-head f-reveal">
 				<div>
 					<div class="f-mono" style="font-size: 11px; color: var(--f-amber);">
-						{isFirst ? "INDEX 01 // FEATURED MONOGRAPHS" : `INDEX 01 // PAGE ${page.currentPage}`}
+						{isFirst ? "INDEX 01 // SELECTED WRITING" : `INDEX 01 // PAGE ${page.currentPage}`}
 					</div>
-					<h2>{isFirst ? "精选航志与实验图录" : "往期航志归档"}</h2>
+					<h2>{isFirst ? "精选文章与实验笔记" : "往期文章归档"}</h2>
 				</div>
 				<div class="f-mono" style="font-size: 12px; color: var(--f-muted);">
-					{String(page.total).padStart(2, "0")} 篇收录 · 悬停切换环境光
+					{String(page.total).padStart(2, "0")} 篇收录 · 悬停卡片联动环境光
 				</div>
 			</div>
 
 			<a id="f-resume" class="f-resume-bar" hidden data-cursor="RESUME  →"></a>
 
-			<div class="f-filter-bar">
+			<div class="f-filter-bar f-reveal">
 				<div class="f-filters" role="group" aria-label="按分类筛选文章">
 					<button
 						type="button"
@@ -167,7 +172,7 @@ const year = new Date().getFullYear();
 					const minutes = getPostMinutes(entry.body);
 					return (
 						<article
-							class="f-card"
+							class="f-card f-reveal"
 							data-topic={entry.data.category || ""}
 							data-tint={tint}
 							data-slug={slug}
@@ -212,12 +217,12 @@ const year = new Date().getFullYear();
 				})}
 			</div>
 
-			<div class="f-home-pager">
+			<div class="f-home-pager f-reveal">
 				{page.url.prev ? (
 					<a class="f-btn" href={page.url.prev} data-cursor="PREV  ←">← 上一页</a>
 				) : (
 					<span class="f-mono" style="font-size: 11px; color: var(--f-muted);">
-						EPOCH 01 · ARCHIVE STREAM
+						EPOCH 01 · STATUR.TOP
 					</span>
 				)}
 				<div style="display: flex; flex-wrap: wrap; gap: 10px;">
