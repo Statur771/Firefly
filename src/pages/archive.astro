@@ -1,4 +1,183 @@
 ---
-import Directory from "@/components/coast/Directory.astro";
+import FolioLayout from "@/layouts/FolioLayout.astro";
+import { getCategoryList, getSortedPosts } from "@/utils/content-utils";
+import { formatDotDate, getCategoryTint } from "@/utils/folio-meta";
+import { getCategoryUrl, getPostUrlBySlug } from "@/utils/url-utils";
+
+const posts = await getSortedPosts();
+const categories = await getCategoryList();
+const latestYear = posts[0]?.data.published.getFullYear() ?? new Date().getFullYear();
 ---
-<Directory mode="归档" />
+<FolioLayout
+	title="内部星库"
+	description="Statur Lab 全部文章归档：按编年、分类与标签精确检索。"
+	scene="archive"
+	tint="#ddb788"
+>
+	<section class="f-wrap" aria-label="内部星库归档">
+		<div class="f-db-head">
+			<div class="f-db-year-row">
+				<h1 class="f-db-year" id="f-db-heading">{latestYear}</h1>
+				<div>
+					<span class="f-knockout">INTERNAL DATABASE // EPOCH 01</span>
+					<div id="f-db-sub" class="f-mono" style="margin-top: 8px; font-size: 12px; color: var(--f-muted);">
+						共收录 {String(posts.length).padStart(2, "0")} 篇航志 · 按分类与标签即时索引
+					</div>
+				</div>
+			</div>
+			<div class="f-tick-ruler" aria-hidden="true"></div>
+		</div>
+
+		<div class="f-db-grid">
+			<nav class="f-binder" aria-label="分类档案夹">
+				<a href="/archive/" data-binder-all aria-current="page" data-tint="#ddb788" data-cursor="ALL">
+					<span>00 全部</span>
+					<small>{posts.length}</small>
+				</a>
+				{categories.map((cat, idx) => (
+					<a
+						href={getCategoryUrl(cat.name)}
+						data-binder-cat={cat.name}
+						data-tint={getCategoryTint(cat.name, idx)}
+						data-cursor="TOPIC"
+					>
+						<span>{String(idx + 1).padStart(2, "0")} {cat.name}</span>
+						<small>{cat.count}</small>
+					</a>
+				))}
+				<a href="/tags/" data-tint="#afa6bf" data-cursor="NEBULA  →">
+					<span>光谱星云</span>
+					<small>→</small>
+				</a>
+				<a href="/search/" data-tint="#8da8bd" data-cursor="SEARCH  →">
+					<span>全文检索</span>
+					<small>⌘K</small>
+				</a>
+			</nav>
+
+			<div>
+				<div id="f-archive-filter" class="f-filter-banner" hidden>
+					<span id="f-archive-filter-label"></span>
+					<a href="/archive/" class="f-mono" style="color: var(--f-amber);" data-cursor="CLEAR">
+						清除筛选 ×
+					</a>
+				</div>
+
+				<div id="f-archive-list" class="f-db-list">
+					{posts.map((entry, idx) => {
+						const tint = getCategoryTint(entry.data.category, idx);
+						return (
+							<a
+								class="f-db-row"
+								href={getPostUrlBySlug(entry.id)}
+								data-category={entry.data.category || ""}
+								data-tags={entry.data.tags.join(",")}
+								data-tint={tint}
+								data-cursor="READ  ↗"
+							>
+								<span class="no" style={`color: ${tint};`}>
+									{String(idx + 1).padStart(2, "0")}
+								</span>
+								<time datetime={entry.data.published.toISOString()}>
+									{formatDotDate(entry.data.published)}
+								</time>
+								<div>
+									<strong class="f-rgb">{entry.data.title}</strong>
+									{entry.data.description && <p>{entry.data.description}</p>}
+								</div>
+								<span class="f-mono" style="color: var(--f-muted); font-size: 13px;">↗</span>
+							</a>
+						);
+					})}
+				</div>
+
+				<div id="f-archive-empty" class="f-empty-box" hidden>
+					<p>当前筛选条件下暂无匹配航志。</p>
+					<a href="/archive/" class="f-btn">查看全部归档 →</a>
+				</div>
+			</div>
+		</div>
+	</section>
+</FolioLayout>
+
+<style>
+	.f-filter-banner {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 12px 16px;
+		margin-bottom: 14px;
+		border: 1px solid var(--f-amber);
+		background: var(--f-panel);
+		font: 12px var(--f-mono);
+	}
+	.f-empty-box {
+		padding: 42px 24px;
+		border: 1px solid var(--f-line);
+		background: var(--f-panel);
+		text-align: center;
+		color: var(--f-muted);
+	}
+</style>
+
+<script>
+	import { setGlobalTint } from "@/scripts/folio-ui";
+
+	const params = new URLSearchParams(location.search);
+	const activeCat = params.get("category")?.trim() || "";
+	const activeTag = params.get("tag")?.trim() || "";
+	const uncategorized = params.get("uncategorized") === "true";
+
+	const rows = [...document.querySelectorAll<HTMLAnchorElement>("#f-archive-list .f-db-row")];
+	const binderAll = document.querySelector<HTMLAnchorElement>("[data-binder-all]");
+	const binderCats = [...document.querySelectorAll<HTMLAnchorElement>("[data-binder-cat]")];
+	const filterBar = document.querySelector<HTMLElement>("#f-archive-filter");
+	const filterLabel = document.querySelector<HTMLElement>("#f-archive-filter-label");
+	const subEl = document.querySelector<HTMLElement>("#f-db-sub");
+	const emptyEl = document.querySelector<HTMLElement>("#f-archive-empty");
+
+	if (activeCat || activeTag || uncategorized) {
+		let matched = 0;
+		let firstTint = "";
+		rows.forEach((row) => {
+			const cat = row.dataset.category || "";
+			const tags = (row.dataset.tags || "")
+				.split(",")
+				.map((t) => t.trim().toLowerCase())
+				.filter(Boolean);
+			const ok = uncategorized
+				? !cat
+				: activeCat
+					? cat === activeCat
+					: tags.includes(activeTag.toLowerCase());
+			row.hidden = !ok;
+			if (ok) {
+				matched++;
+				if (!firstTint && row.dataset.tint) firstTint = row.dataset.tint;
+			}
+		});
+
+		if (binderAll) binderAll.removeAttribute("aria-current");
+		binderCats.forEach((link) => {
+			if (activeCat && link.dataset.binderCat === activeCat) {
+				link.setAttribute("aria-current", "page");
+				if (link.dataset.tint) setGlobalTint(link.dataset.tint);
+			}
+		});
+		if (!activeCat && firstTint) setGlobalTint(firstTint);
+
+		if (filterBar && filterLabel) {
+			filterLabel.textContent = uncategorized
+				? `FILTER // 未分类 (${matched})`
+				: activeCat
+					? `CATEGORY // ${activeCat} (${matched})`
+					: `TAG // #${activeTag} (${matched})`;
+			filterBar.hidden = false;
+		}
+		if (subEl) {
+			subEl.textContent = `当前命中 ${String(matched).padStart(2, "0")} 篇航志 · INTERNAL DATABASE`;
+		}
+		if (emptyEl) emptyEl.hidden = matched > 0;
+	}
+</script>

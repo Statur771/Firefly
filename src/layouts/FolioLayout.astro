@@ -1,0 +1,314 @@
+---
+import { profileConfig, siteConfig } from "@/config";
+import type { SceneKey } from "@/scripts/folio-gl";
+import { getSortedPosts } from "@/utils/content-utils";
+import { getPostUrlBySlug } from "@/utils/url-utils";
+import "@/styles/folio.css";
+
+interface Props {
+	title?: string;
+	description?: string;
+	image?: string;
+	article?: boolean;
+	scene?: SceneKey;
+	tint?: string;
+	fullStage?: boolean;
+}
+
+const {
+	title,
+	description = siteConfig.description,
+	image,
+	article = false,
+	scene = "home",
+	tint = "#8da8bd",
+	fullStage = false,
+} = Astro.props;
+
+const pageTitle = title ? `${title} · ${profileConfig.name}` : siteConfig.title;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const pathname = Astro.url.pathname;
+const navItems = [
+	{ url: "/", code: "01", label: "主星", cursor: "HOME" },
+	{ url: "/observatory/", code: "02", label: "观测台", cursor: "ATLAS  ↗" },
+	{ url: "/archive/", code: "03", label: "星库", cursor: "ARCHIVE" },
+	{ url: "/tags/", code: "04", label: "星云", cursor: "NEBULA" },
+	{ url: "/about/", code: "05", label: "档案", cursor: "ABOUT" },
+] as const;
+
+const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
+---
+<!doctype html>
+<html
+	lang="zh-CN"
+	data-polarity="obsidian"
+	data-theme="one-dark-pro"
+	data-scene={scene}
+	data-tint={tint}
+	data-full-stage={fullStage ? "true" : undefined}
+	style={`--f-nav-tint: ${tint};`}
+>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{pageTitle}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonical} />
+		<link rel="icon" href="/folio/mark.svg" type="image/svg+xml" />
+		<link rel="alternate" type="application/rss+xml" href="/rss.xml" title={siteConfig.title} />
+		<meta property="og:title" content={pageTitle} />
+		<meta property="og:type" content={article ? "article" : "website"} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={canonical} />
+		<meta property="og:image" content={new URL(image || "/folio/hero_helical_spine.webp", Astro.site)} />
+		<script is:inline>
+			try {
+				const saved = localStorage.getItem("statur-polarity");
+				const polarity = saved === "paper" ? "paper" : "obsidian";
+				document.documentElement.dataset.polarity = polarity;
+				document.documentElement.dataset.theme =
+					polarity === "paper" ? "one-light" : "one-dark-pro";
+			} catch {}
+		</script>
+	</head>
+	<body>
+		<!-- Persistent Full-Bleed WebGL2 Engine + Paper Grain + Polar Star Chart -->
+		<canvas id="folio-gl" aria-hidden="true"></canvas>
+		<div class="f-grain" aria-hidden="true"></div>
+		<div class="f-blueprint-grid" aria-hidden="true"></div>
+
+		<svg id="f-polar-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+			<g stroke="currentColor" fill="none" stroke-width="0.85">
+				<rect x="26" y="20" width="1548" height="860" stroke-opacity="0.2" />
+				<circle cx="800" cy="450" r="145" stroke-opacity="0.32" />
+				<circle cx="800" cy="450" r="285" stroke-opacity="0.26" />
+				<circle cx="800" cy="450" r="425" stroke-opacity="0.22" />
+				<circle cx="800" cy="450" r="570" stroke-opacity="0.16" stroke-dasharray="5 8" />
+				<line x1="800" y1="20" x2="800" y2="880" stroke-opacity="0.16" />
+				<line x1="26" y1="450" x2="1574" y2="450" stroke-opacity="0.16" />
+				<line x1="260" y1="20" x2="1340" y2="880" stroke-opacity="0.1" />
+				<line x1="1340" y1="20" x2="260" y2="880" stroke-opacity="0.1" />
+			</g>
+		</svg>
+
+		<div class="f-edge-ticks-top" aria-hidden="true"></div>
+		<div class="f-edge-ticks-bottom" aria-hidden="true"></div>
+
+		<aside class="f-margin f-margin-left" aria-hidden="true">
+			<span class="f-reg-plus">+</span>
+			<span class="f-vert-label">STATUR LAB · ORBITAL FOLIO 2026</span>
+			<span class="f-reg-plus">+</span>
+		</aside>
+		<aside class="f-margin f-margin-right" aria-hidden="true">
+			<span class="f-reg-plus">+</span>
+			<div class="f-vert-ruler"><i class="f-vert-needle"></i></div>
+			<span class="f-vert-label f-vert-pct">00%</span>
+		</aside>
+
+		{article && <div id="f-read-bar" aria-hidden="true"></div>}
+
+		<!-- Top Perimeter Navigation -->
+		<header class="f-header">
+			<a class="f-brand" href="/" data-cursor="HOME">
+				<svg width="44" height="21" viewBox="0 0 92 44" fill="none" aria-hidden="true">
+					<path
+						d="M22 8C12 8 6 14 6 22C6 30 12 36 22 36C33 36 40 28 46 22C52 16 59 8 70 8C80 8 86 14 86 22C86 30 80 36 70 36C59 36 52 28 46 22C40 16 33 8 22 8Z"
+						stroke="currentColor"
+						stroke-width="3.2"
+					/>
+					<path d="M16 22H28M22 16V28" stroke="var(--f-amber)" stroke-width="2.4" />
+					<path d="M64 22H76" stroke="var(--f-sky)" stroke-width="2.4" />
+				</svg>
+				<div class="f-brand-text">
+					<div class="f-brand-title">STATUR LAB</div>
+					<div class="f-brand-sub">STARS · TECH · PIONEER</div>
+				</div>
+			</a>
+
+			<!-- Rhine Floating Glass Capsule Pill (Desktop) -->
+			<nav class="f-nav-pill" aria-label="主导航">
+				{navItems.map((item) => {
+					const active =
+						item.url === "/"
+							? pathname === "/"
+							: pathname.startsWith(item.url) ||
+								(item.url === "/tags/" && pathname.startsWith("/categories/"));
+					return (
+						<a
+							class="f-nav-link"
+							href={item.url}
+							aria-current={active ? "page" : undefined}
+							data-cursor={item.cursor}
+						>
+							{item.code} {item.label}
+						</a>
+					);
+				})}
+				<span class="f-nav-sep" aria-hidden="true"></span>
+				<button class="f-nav-act" type="button" data-polarity-toggle data-cursor="POLARITY  ⇄">
+					石纸
+				</button>
+				<button
+					class="f-nav-act"
+					type="button"
+					data-blueprint-toggle
+					aria-pressed="false"
+					title="切换图纸构造网格（B）"
+					data-cursor="GRID  B"
+				>
+					图纸
+				</button>
+				<button class="f-nav-act" type="button" data-cmd-open title="快速检索（Ctrl+K / /）" data-cursor="FIND  ⌘K">
+					⌘K
+				</button>
+				<span class="f-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+			</nav>
+
+			<!-- Compact Mobile Controls -->
+			<div class="f-mobile-bar">
+				<button class="f-mobile-btn" type="button" data-polarity-toggle>石纸</button>
+				<button class="f-mobile-btn" type="button" data-cmd-open>⌘K</button>
+				<button
+					id="f-menu-btn"
+					class="f-mobile-btn"
+					type="button"
+					aria-expanded="false"
+					aria-controls="f-mobile-drawer"
+				>
+					MENU ≡
+				</button>
+			</div>
+		</header>
+
+		<!-- Mobile Navigation Drawer -->
+		<div id="f-mobile-drawer" class="f-mobile-drawer" hidden>
+			{navItems.map((item) => (
+				<a href={item.url}>
+					<span>{item.label}</span>
+					<small>{item.code}</small>
+				</a>
+			))}
+			<button type="button" data-blueprint-toggle>
+				<span>切换图纸网格</span>
+				<small>KEY B</small>
+			</button>
+			<a href="https://space.bilibili.com/693326930" target="_blank" rel="noopener">
+				<span>哔哩哔哩</span>
+				<small>UID 693326930 ↗</small>
+			</a>
+		</div>
+
+		<main class="f-main"><slot /></main>
+
+		<!-- Minimal Perimeter Telemetry Footer -->
+		<footer class="f-footer">
+			<div class="f-footer-left">
+				<button class="f-search-pill" type="button" data-cmd-open data-cursor="FIND  ⌘K">
+					<span class="f-search-label">SEARCH ARCHIVE</span>
+					<kbd class="f-search-kbd">CTRL+K</kbd>
+				</button>
+				<button type="button" data-boot-trigger data-cursor="BOOT  ↻">↻ 开机验证</button>
+			</div>
+			<div class="f-footer-right">
+				<span id="f-hud-coord">RA 05h 55m · DEC +07°</span>
+				<span>
+					<i id="f-tint-dot" class="f-tint-dot"></i>
+					<span id="f-tint-hex">{tint.toUpperCase()}</span>
+				</span>
+				<a href="https://space.bilibili.com/693326930" target="_blank" rel="noopener" data-cursor="BILI  ↗">BILIBILI</a>
+				<a href="https://github.com/Statur771" target="_blank" rel="noopener" data-cursor="EXT  ↗">GITHUB</a>
+				<a href="/rss.xml" data-cursor="RSS  ↗">RSS</a>
+			</div>
+		</footer>
+
+		<!-- Global Ctrl+K Command Palette -->
+		<dialog id="folio-cmd" aria-label="全局命令与检索面板">
+			<div class="f-cmd-head">
+				<span class="f-mono" style="color: var(--f-amber); font-size: 12px;">⌘K</span>
+				<input
+					type="text"
+					autocomplete="off"
+					placeholder="搜索文章、路由，或输入「石纸 / 黑曜 / 图纸 / 开机」…"
+					aria-label="搜索全站"
+				/>
+				<button id="f-cmd-close" type="button" class="f-mono" style="font-size: 11px; color: var(--f-muted); border: 1px solid var(--f-line); padding: 3px 7px;">ESC</button>
+			</div>
+			<div class="f-cmd-list">
+				{cmdPosts.map((p, idx) => (
+					<a
+						class="f-cmd-item"
+						href={getPostUrlBySlug(p.id)}
+						data-keys={`${p.data.category || ""} ${p.data.tags.join(" ")} ${p.data.description || ""}`}
+					>
+						<span>{String(idx + 1).padStart(2, "0")} · {p.data.title}</span>
+						<small>{p.data.category || "文章"}</small>
+					</a>
+				))}
+				{navItems.map((n) => (
+					<a class="f-cmd-item" href={n.url} data-keys={`${n.label} ${n.url}`}>
+						<span>前往 {n.label}</span>
+						<small>ROUTE {n.code}</small>
+					</a>
+				))}
+				<a class="f-cmd-item" href="/search/" data-keys="search 搜索 全文">
+					<span>打开全文检索页</span>
+					<small>/SEARCH</small>
+				</a>
+				<button class="f-cmd-item" type="button" data-action="polarity" data-keys="theme dark light 石纸 黑曜 极性">
+					<span>切换视觉极性（黑曜 ⇄ 档案石纸）</span>
+					<small>POLARITY</small>
+				</button>
+				<button class="f-cmd-item" type="button" data-action="blueprint" data-keys="grid blueprint 图纸 构造线">
+					<span>开关图纸构造网格</span>
+					<small>KEY B</small>
+				</button>
+				<button class="f-cmd-item" type="button" data-action="boot" data-keys="boot 开机 动画 验证">
+					<span>重播莱茵轨道验证序列</span>
+					<small>BOOT OS</small>
+				</button>
+			</div>
+			<div class="f-cmd-foot">↑ ↓ 选择　·　ENTER 打开　·　B 构造图纸　·　ESC 关闭</div>
+		</dialog>
+
+		<!-- On-Demand Deterministic Rhine Orbital Boot Sequence -->
+		<div id="folio-boot" hidden aria-label="轨道权限验证序列">
+			<div style="max-width: 460px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 22px;">
+				<svg viewBox="0 0 180 180" width="150" height="150" aria-hidden="true">
+					<circle cx="90" cy="90" r="78" fill="none" stroke="rgba(169,184,182,0.22)" stroke-width="1" />
+					<g class="f-boot-spin">
+						<path d="M90 12 A78 78 0 0 1 160 54" fill="none" stroke="#ddb788" stroke-width="2.2" />
+						<path d="M90 168 A78 78 0 0 1 20 126" fill="none" stroke="#8da8bd" stroke-width="2.2" />
+						<circle cx="160" cy="54" r="4" fill="#e84a27" />
+						<circle cx="20" cy="126" r="3.5" fill="#8da8bd" />
+					</g>
+					<path
+						d="M64 78C55 78 50 83 50 90C50 97 55 102 64 102C74 102 82 95 90 90C98 85 106 78 116 78C125 78 130 83 130 90C130 97 125 102 116 102C106 102 98 95 90 90C82 85 74 78 64 78Z"
+						fill="none"
+						stroke="#f2f4f2"
+						stroke-width="3.6"
+					/>
+					<path d="M58 90H70M64 84V96" stroke="#ddb788" stroke-width="2.2" />
+					<path d="M110 90H122" stroke="#8da8bd" stroke-width="2.2" />
+				</svg>
+				<div class="f-mono" style="display: flex; flex-direction: column; gap: 8px; align-items: center;">
+					<div id="boot-step" style="font-size: 11px; letter-spacing: 0.2em; color: #93a4a1;">ACCESS PERMISSION REQUIRED</div>
+					<div id="boot-main" style="font-size: 24px; font-weight: 800; letter-spacing: 0.14em;">SYNTHESIZE INFORMATION</div>
+					<div id="boot-bar" style="opacity: 0; transition: opacity 280ms ease;">
+						<span style="display: inline-block; padding: 4px 12px; background: #f2f4f2; color: #07090b; font-size: 12px; font-weight: 800;">STATUR LAB.LLC. // INTERNAL ARCHIVE</span>
+					</div>
+				</div>
+				<div style="width: 240px; height: 2px; background: rgba(169,184,182,0.22); overflow: hidden;">
+					<div id="boot-prog" style="height: 100%; width: 16%; background: #ddb788; transition: width 320ms ease;"></div>
+				</div>
+				<button id="boot-skip" type="button" class="f-btn" style="border-color: rgba(242,244,242,0.34); color: #f2f4f2; background: transparent;">
+					ENTER ARCHIVE ↗
+				</button>
+			</div>
+		</div>
+
+		<script>
+			import "@/scripts/folio-gl";
+			import "@/scripts/folio-ui";
+		</script>
+	</body>
+</html>

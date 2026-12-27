@@ -1,13 +1,15 @@
-你好，我是 **Statur**。欢迎来到我的个人博客。
+你好，我是 **Statur**。欢迎来到我的个人数字观测站与先锋图录。
 
-这里有三种笔记。建站时遇到的技术问题，放在[技术笔记](/archive/?category=技术笔记)里。关于版式和配色的选择，收在[设计随笔](/archive/?category=设计随笔)里。还有一些[写作手记](/archive/?category=写作手记)，用来整理写文章时常用的小技巧。
+这里收录三类记录。建站与工程实践里的思考，放在[技术笔记](/archive/?category=技术笔记)里；关于空间、光影、版式与克制的实验，收在[设计随笔](/archive/?category=设计随笔)里；整理写作方法与表达秩序的片段，归在[写作手记](/archive/?category=写作手记)中。
 
-## 海边的小岛
+## 群星、秩序与实验
 
-红围巾小猫曾坐在旧版首页的石墙上。现在它住在[小岛](/island/)上，点点岛上的书店、灯塔和码头，就能跟它一起逛一圈。
+我偏爱两种看似相反却彼此成就的气质：一面是深空黑曜的静谧与精密天文仪器的冷峻秩序，另一面是档案石纸的呼吸感与字里行间的清晰温度。你可以随时在右上角切换「黑曜 / 石纸」两种极性，或按下 `B` 键打开图纸构造线。
+
+如果想体验纯粹的空间交互，可以去[星穹洁净室观测台](/observatory/)拨动星尘粒子，或在[光谱星云](/tags/)里按频段漫游文章。
 
 ## 关于本站
 
-本站基于 [Astro](https://astro.build/) 和 [Firefly](https://github.com/CuteLeaf/Firefly) 改造，文章用 Markdown 编写，由 Cloudflare Workers 托管。站内的海边风景与文章封面由 AI 辅助绘制。
+本站基于 [Astro](https://astro.build/) 构筑，辅以零依赖原生 WebGL2 着色器与轻量交互脚本，文章使用 Markdown 编写，部署在 Cloudflare Workers 全球边缘节点。
 
-可以在 [哔哩哔哩](https://space.bilibili.com/693326930) 和 [GitHub](https://github.com/Statur771) 找到我，或把 [RSS 订阅地址](/rss.xml) 添加到阅读器。
+可以在 [哔哩哔哩](https://space.bilibili.com/693326930) 与 [GitHub](https://github.com/Statur771) 找到我，或将 [RSS 订阅地址](/rss.xml) 加入你的阅读器。

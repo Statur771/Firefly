@@ -1,0 +1,401 @@
+---
+import FolioLayout from "@/layouts/FolioLayout.astro";
+import {
+	getCategoryList,
+	getSortedPosts,
+	getTagList,
+} from "@/utils/content-utils";
+import { formatDotDate, getCategoryTint } from "@/utils/folio-meta";
+import {
+	getCategoryUrl,
+	getPostUrlBySlug,
+} from "@/utils/url-utils";
+
+interface Props {
+	mode: "tags" | "categories";
+}
+
+const { mode } = Astro.props;
+const categories = await getCategoryList();
+const tags = await getTagList();
+const posts = (await getSortedPosts()).filter((p) => !p.data.password);
+
+const CLUSTER_POS: [number, number, number][] = [
+	[-1.25, 0.54, 0.1],
+	[1.24, -0.04, 0.2],
+	[-0.82, -0.82, -0.15],
+];
+
+const clusterData = categories.map((cat, idx) => ({
+	name: cat.name,
+	count: cat.count,
+	url: cat.url,
+	tint: getCategoryTint(cat.name, idx),
+	pos3: CLUSTER_POS[idx % CLUSTER_POS.length],
+}));
+
+const postData = posts.map((p) => ({
+	title: p.data.title,
+	url: getPostUrlBySlug(p.id),
+	category: p.data.category || "",
+	tags: p.data.tags,
+	date: formatDotDate(p.data.published),
+}));
+---
+<FolioLayout
+	title={mode === "tags" ? "光谱星云" : "星区分类"}
+	description="以三维星云与光谱聚类方式浏览 Statur Lab 全部主题分类与文章标签。"
+	scene="taxonomy"
+	tint="#afa6bf"
+	fullStage
+>
+	<!-- Desktop Dynamic Amber Target Reticle & 45-deg Technical Leader Line -->
+	<svg id="f-nebula-svg" class="f-nebula-reticle-svg" aria-hidden="true">
+		<g id="f-nebula-reticle" stroke="#ddb788" fill="none" stroke-width="1.6">
+			<path d="M-24 -12 V-24 H-12" />
+			<path d="M12 -24 H24 V-12" />
+			<path d="M24 12 V24 H12" />
+			<path d="M-12 24 H-24 V12" />
+			<circle cx="0" cy="0" r="3" fill="#ddb788" />
+		</g>
+		<polyline
+			id="f-nebula-leader"
+			fill="none"
+			stroke="#ddb788"
+			stroke-width="1.1"
+			stroke-opacity="0.72"
+			stroke-dasharray="4 4"
+		/>
+	</svg>
+
+	<section class="f-nebula-stage" aria-label="光谱星云索引">
+		<div class="f-nebula-top">
+			<div>
+				<span class="f-knockout">SPECTRAL NEBULA // TAXONOMY FIELD</span>
+				<h1 class="f-nebula-title">
+					{mode === "tags" ? "光谱标签星云" : "星区主题分类"}
+				</h1>
+			</div>
+			<div class="f-nebula-tabs">
+				<a
+					href="/tags/"
+					class={`f-btn ${mode === "tags" ? "f-btn-solid" : ""}`}
+					data-cursor="TAGS"
+				>
+					标签星云 ({tags.length})
+				</a>
+				<a
+					href="/categories/"
+					class={`f-btn ${mode === "categories" ? "f-btn-solid" : ""}`}
+					data-cursor="CATS"
+				>
+					星区分类 ({categories.length})
+				</a>
+			</div>
+		</div>
+
+		<!-- Mineral Category Clusters -->
+		<div class="f-nebula-clusters" role="group" aria-label="星区主题聚类">
+			{clusterData.map((cluster, idx) => (
+				<button
+					type="button"
+					class={`f-cluster-card ${idx === 0 ? "is-active" : ""}`}
+					data-cluster-idx={idx}
+					data-cluster-name={cluster.name}
+					data-tint={cluster.tint}
+					data-cursor="FOCUS  ★"
+				>
+					<div class="f-cluster-meta f-mono">
+						<span style={`color: ${cluster.tint};`}>
+							CLUSTER {String(idx + 1).padStart(2, "0")} // {cluster.tint.toUpperCase()}
+						</span>
+						<span>{String(cluster.count).padStart(2, "0")} POSTS</span>
+					</div>
+					<strong class="f-cluster-name">{cluster.name}</strong>
+				</button>
+			))}
+		</div>
+
+		<!-- All Spectral Tags -->
+		<div class="f-tag-strip" role="group" aria-label="全部标签节点">
+			<button
+				type="button"
+				class="f-tag-node is-active"
+				data-tag-filter=""
+				data-cursor="ALL"
+			>
+				ALL SPECTRUM ({posts.length})
+			</button>
+			{tags.map((tag) => (
+				<button
+					type="button"
+					class="f-tag-node"
+					data-tag-filter={tag.name}
+					data-cursor="FILTER"
+				>
+					#{tag.name} <small style="color: var(--f-muted);">{tag.count}</small>
+				</button>
+			))}
+		</div>
+
+		<!-- Bottom-Right Live Telemetry Dossier -->
+		<aside id="f-nebula-dossier" class="f-nebula-dossier f-chamfer-sm" aria-label="命中航志列表">
+			<div class="f-dossier-head f-mono">
+				<span id="f-dossier-badge" style="color: var(--f-amber);">
+					CLUSTER 01 // {clusterData[0]?.name || "全部"}
+				</span>
+				<span id="f-dossier-count" style="color: var(--f-muted);">
+					{posts.length} RECORDS
+				</span>
+			</div>
+
+			<div id="f-dossier-posts" class="f-dossier-posts">
+				{posts.map((p) => (
+					<a class="f-dossier-link" href={getPostUrlBySlug(p.id)} data-cursor="READ  ↗">
+						<span>{p.data.title}</span>
+						<small class="f-mono">{formatDotDate(p.data.published)} ↗</small>
+					</a>
+				))}
+			</div>
+
+			<div class="f-dossier-foot">
+				<a
+					id="f-dossier-archive"
+					href={clusterData[0] ? getCategoryUrl(clusterData[0].name) : "/archive/"}
+					class="f-mono"
+					style="font-size: 11px; color: var(--f-amber);"
+					data-cursor="ARCHIVE  ↗"
+				>
+					在内部星库中查看全部 ↗
+				</a>
+			</div>
+		</aside>
+	</section>
+</FolioLayout>
+
+<script
+	is:inline
+	id="f-nebula-data"
+	type="application/json"
+	set:html={JSON.stringify({ clusters: clusterData, posts: postData })}
+/>
+
+<style>
+	.f-nebula-top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 16px;
+		position: relative;
+		z-index: 12;
+	}
+	.f-nebula-title {
+		margin: 10px 0 0;
+		font: 800 clamp(28px, 3.6vw, 42px)/1.15 var(--f-cn-serif);
+	}
+	.f-nebula-tabs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+	.f-cluster-meta {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		font-size: 11px;
+		color: var(--f-muted);
+		margin-bottom: 8px;
+	}
+	.f-cluster-name {
+		display: block;
+		font: 700 20px/1.35 var(--f-cn-serif);
+	}
+	.f-dossier-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		padding-bottom: 12px;
+		margin-bottom: 10px;
+		border-bottom: 1px solid var(--f-line);
+		font-size: 11px;
+	}
+	.f-dossier-posts {
+		display: flex;
+		flex-direction: column;
+	}
+	.f-dossier-link {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 14px;
+		padding: 10px 4px;
+		border-bottom: 1px solid var(--f-line);
+		font: 600 15px/1.4 var(--f-cn-serif);
+		transition: color 180ms ease, padding-left 180ms ease;
+	}
+	.f-dossier-link:hover {
+		color: var(--f-amber);
+		padding-left: 10px;
+	}
+	.f-dossier-link small {
+		font-size: 11px;
+		color: var(--f-muted);
+		flex-shrink: 0;
+	}
+	.f-dossier-foot {
+		margin-top: 12px;
+		display: flex;
+		justify-content: flex-end;
+	}
+</style>
+
+<script>
+	import { setGlobalTint } from "@/scripts/folio-ui";
+
+	interface ClusterInfo {
+		name: string;
+		count: number;
+		url: string;
+		tint: string;
+		pos3: [number, number, number];
+	}
+	interface PostItem {
+		title: string;
+		url: string;
+		category: string;
+		tags: string[];
+		date: string;
+	}
+
+	const raw = document.querySelector("#f-nebula-data")?.textContent || "{}";
+	const { clusters = [], posts = [] } = JSON.parse(raw) as {
+		clusters: ClusterInfo[];
+		posts: PostItem[];
+	};
+
+	const clusterBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-cluster-idx]")];
+	const tagBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-tag-filter]")];
+	const badgeEl = document.querySelector<HTMLElement>("#f-dossier-badge");
+	const countEl = document.querySelector<HTMLElement>("#f-dossier-count");
+	const listEl = document.querySelector<HTMLElement>("#f-dossier-posts");
+	const archiveLink = document.querySelector<HTMLAnchorElement>("#f-dossier-archive");
+	const dossierEl = document.querySelector<HTMLElement>("#f-nebula-dossier");
+	const reticleG = document.querySelector<SVGGElement>("#f-nebula-reticle");
+	const leaderEl = document.querySelector<SVGPolylineElement>("#f-nebula-leader");
+
+	let focusPos: [number, number, number] = clusters[0]?.pos3 || [-1.25, 0.54, 0.1];
+
+	function renderDossier(label: string, matched: PostItem[], archiveHref: string) {
+		if (badgeEl) badgeEl.textContent = label;
+		if (countEl) countEl.textContent = `${matched.length} RECORDS`;
+		if (archiveLink) archiveLink.href = archiveHref;
+		if (!listEl) return;
+		listEl.innerHTML = "";
+		for (const p of matched) {
+			const a = document.createElement("a");
+			a.className = "f-dossier-link";
+			a.href = p.url;
+			a.setAttribute("data-cursor", "READ  ↗");
+			const span = document.createElement("span");
+			span.textContent = p.title;
+			const small = document.createElement("small");
+			small.className = "f-mono";
+			small.textContent = `${p.date} ↗`;
+			a.append(span, small);
+			listEl.append(a);
+		}
+	}
+
+	function focusCluster(idx: number) {
+		const c = clusters[idx];
+		if (!c) return;
+		focusPos = c.pos3;
+		clusterBtns.forEach((b, i) => b.classList.toggle("is-active", i === idx));
+		tagBtns.forEach((b) => b.classList.remove("is-active"));
+		setGlobalTint(c.tint);
+		window.__folioGL?.setCam([c.pos3[0] * 0.32, c.pos3[1] * 0.25, 4.4]);
+		const matched = posts.filter((p) => p.category === c.name);
+		renderDossier(`CLUSTER 0${idx + 1} // ${c.name}`, matched, c.url);
+	}
+
+	function focusTag(tag: string) {
+		tagBtns.forEach((b) =>
+			b.classList.toggle("is-active", (b.dataset.tagFilter || "") === tag),
+		);
+		if (!tag) {
+			clusterBtns.forEach((b) => b.classList.remove("is-active"));
+			setGlobalTint("#afa6bf");
+			window.__folioGL?.setCam([0, 0, 4.8]);
+			renderDossier("ALL SPECTRUM // 全部航志", posts, "/archive/");
+			return;
+		}
+		const matched = posts.filter((p) => p.tags.includes(tag));
+		const catName = matched[0]?.category;
+		const cIdx = clusters.findIndex((c) => c.name === catName);
+		if (cIdx >= 0) {
+			focusPos = clusters[cIdx].pos3;
+			setGlobalTint(clusters[cIdx].tint);
+			window.__folioGL?.setCam([
+				focusPos[0] * 0.3,
+				focusPos[1] * 0.25,
+				4.35,
+			]);
+			clusterBtns.forEach((b, i) => b.classList.toggle("is-active", i === cIdx));
+		}
+		renderDossier(
+			`SPECTRAL TAG // #${tag}`,
+			matched,
+			`/archive/?tag=${encodeURIComponent(tag)}`,
+		);
+	}
+
+	clusterBtns.forEach((btn, idx) => {
+		btn.addEventListener("click", () => focusCluster(idx));
+	});
+	tagBtns.forEach((btn) => {
+		btn.addEventListener("click", () => focusTag(btn.dataset.tagFilter || ""));
+	});
+
+	// Animate Live Amber Reticle + 45-degree Leader Line on Desktop
+	const tagStripEl = document.querySelector<HTMLElement>(".f-tag-strip");
+	function tickReticle() {
+		if (
+			window.innerWidth > 820 &&
+			window.__folioGL &&
+			reticleG &&
+			leaderEl &&
+			dossierEl
+		) {
+			const stripBottom = tagStripEl
+				? tagStripEl.getBoundingClientRect().bottom
+				: 320;
+			const box = dossierEl.getBoundingClientRect();
+			const safeTop = Math.max(stripBottom + 56, 360);
+			const safeBottom = Math.max(safeTop + 40, window.innerHeight - 130);
+			const safeRight = Math.max(200, box.left - 72);
+			const [rawX, rawY] = window.__folioGL.project3D(focusPos);
+			const rx = Math.min(safeRight, Math.max(120, rawX));
+			const ry = Math.min(safeBottom, Math.max(safeTop, rawY));
+			reticleG.setAttribute("transform", `translate(${rx.toFixed(1)}, ${ry.toFixed(1)})`);
+
+			const targetX = box.left;
+			const targetY = box.top + 36;
+			const elbowX = Math.min(
+				targetX - 24,
+				rx + Math.max(48, Math.abs(targetY - ry) * 0.72),
+			);
+			const elbowY = targetY;
+			leaderEl.setAttribute(
+				"points",
+				`${(rx + 24).toFixed(1)},${ry.toFixed(1)} ${elbowX.toFixed(1)},${elbowY.toFixed(1)} ${targetX.toFixed(1)},${targetY.toFixed(1)}`,
+			);
+		}
+		requestAnimationFrame(tickReticle);
+	}
+
+	if (clusters.length) focusCluster(0);
+	requestAnimationFrame(tickReticle);
+</script>

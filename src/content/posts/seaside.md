@@ -3,11 +3,11 @@ title: 给博客留一片夏天的海
 published: 2026-12-26T14:31:40+08:00
 category: 设计随笔
 tags: [插画, 设计, 建站]
-image: /coast/train.webp
+image: /folio/cover_cleanroom_horizon.webp
 description: 一只黑白猫、一列沿海行驶的电车，还有首页刻意留下的半片天空。
 ---
 
-> 这是旧版海岸主题的设计手记。[去小岛看看](/island/) · [查看当时的首页插画](/pixel/sea.webp)
+> 这是早期海岸主题的设计手记，记录了站点的视觉起点。现在你可以在[星穹观测台](/observatory/)继续漫游。
 
 从车窗往外望，电线杆一根根向后退，远处的海却好像停在原地。[原封面里的黄色电车](/pixel/train.webp)，正好经过这样一段路。
 

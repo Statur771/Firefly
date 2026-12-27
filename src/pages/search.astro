@@ -1,4 +1,194 @@
 ---
-import Directory from "@/components/coast/Directory.astro";
+import FolioLayout from "@/layouts/FolioLayout.astro";
+import { getSortedPosts } from "@/utils/content-utils";
+import { formatDotDate, getCategoryTint } from "@/utils/folio-meta";
+import { getPostUrlBySlug } from "@/utils/url-utils";
+
+const rawPosts = (await getSortedPosts()).filter((p) => !p.data.password);
+const posts = rawPosts.map((entry, idx) => {
+	const plainBody = (entry.body || "")
+		.replace(/```[\s\S]*?```/g, " ")
+		.replace(/[#>*`[\]()_~-]/g, " ")
+		.replace(/\s+/g, " ")
+		.trim()
+		.slice(0, 1200);
+	return {
+		entry,
+		idx,
+		tint: getCategoryTint(entry.data.category, idx),
+		url: getPostUrlBySlug(entry.id),
+		date: formatDotDate(entry.data.published),
+		haystack: [
+			entry.data.title,
+			entry.data.description,
+			entry.data.category || "",
+			entry.data.tags.join(" "),
+			plainBody,
+		]
+			.join(" ")
+			.toLowerCase(),
+	};
+});
+
+const quickTerms = [
+	"Astro",
+	"Cloudflare",
+	"Markdown",
+	"技术笔记",
+	"设计随笔",
+	"写作手记",
+];
 ---
-<Directory mode="搜索" />
+<FolioLayout
+	title="检索终端"
+	description="站内全文即时检索：按标题、摘要、标签、分类与正文内容搜索 Statur Lab 全部航志。"
+	scene="archive"
+	tint="#8da8bd"
+>
+	<section class="f-wrap" aria-label="站内全文检索">
+		<div class="f-db-head">
+			<div class="f-db-year-row">
+				<h1 class="f-db-year">SEARCH</h1>
+				<div>
+					<span class="f-knockout">FULL-TEXT TERMINAL // ZERO LATENCY</span>
+					<div class="f-mono" style="margin-top: 8px; font-size: 12px; color: var(--f-muted);">
+						支持标题、分类、标签与正文全文匹配 · 按 / 快速聚焦
+					</div>
+				</div>
+			</div>
+			<div class="f-tick-ruler" aria-hidden="true"></div>
+		</div>
+
+		<div class="f-search-bar">
+			<span class="f-mono" style="color: var(--f-amber); font-size: 13px;">QUERY //</span>
+			<input
+				id="f-search-input"
+				type="search"
+				autocomplete="off"
+				placeholder="输入关键词搜索文章、标签或正文片段…"
+				aria-label="全文搜索关键词"
+			/>
+			<span id="f-search-count" class="f-mono" style="font-size: 12px; color: var(--f-muted);">
+				{posts.length} / {posts.length}
+			</span>
+		</div>
+
+		<div class="f-quick-terms" role="group" aria-label="热门关键词">
+			<span class="f-mono" style="font-size: 11px; color: var(--f-muted);">SUGGEST //</span>
+			{quickTerms.map((term) => (
+				<button type="button" class="f-tag-node" data-term={term} data-cursor="QUERY">
+					{term}
+				</button>
+			))}
+		</div>
+
+		<div id="f-search-list" class="f-db-list">
+			{posts.map((item) => (
+				<a
+					class="f-db-row"
+					href={item.url}
+					data-haystack={item.haystack}
+					data-tint={item.tint}
+					data-cursor="READ  ↗"
+				>
+					<span class="no" style={`color: ${item.tint};`}>
+						{String(item.idx + 1).padStart(2, "0")}
+					</span>
+					<time datetime={item.entry.data.published.toISOString()}>
+						{item.date}
+					</time>
+					<div>
+						<strong class="f-rgb">{item.entry.data.title}</strong>
+						<p>
+							{item.entry.data.description}
+							{item.entry.data.tags.length > 0 && (
+								<span class="f-mono" style="display: block; margin-top: 6px; font-size: 11px; color: var(--f-amber);">
+									{item.entry.data.tags.map((t) => `#${t}`).join("  ")}
+								</span>
+							)}
+						</p>
+					</div>
+					<span class="f-mono" style="color: var(--f-muted); font-size: 13px;">↗</span>
+				</a>
+			))}
+		</div>
+
+		<div id="f-search-empty" class="f-search-empty" hidden>
+			<p>未检索到匹配记录，请尝试更换关键词，或浏览全部归档。</p>
+			<div style="display: flex; justify-content: center; gap: 10px; margin-top: 14px;">
+				<button id="f-search-reset" type="button" class="f-btn f-btn-solid">清空关键词</button>
+				<a href="/archive/" class="f-btn">前往内部星库 →</a>
+			</div>
+		</div>
+	</section>
+</FolioLayout>
+
+<style>
+	.f-quick-terms {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		margin-bottom: 24px;
+	}
+	.f-search-empty {
+		padding: 48px 24px;
+		border: 1px solid var(--f-line);
+		background: var(--f-panel);
+		text-align: center;
+		color: var(--f-muted);
+	}
+</style>
+
+<script>
+	const input = document.querySelector<HTMLInputElement>("#f-search-input");
+	const rows = [...document.querySelectorAll<HTMLAnchorElement>("#f-search-list .f-db-row")];
+	const countEl = document.querySelector<HTMLElement>("#f-search-count");
+	const emptyEl = document.querySelector<HTMLElement>("#f-search-empty");
+	const termBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-term]")];
+
+	function runSearch(query: string, syncUrl = true) {
+		const q = query.trim().toLowerCase();
+		const parts = q.split(/\s+/).filter(Boolean);
+		let shown = 0;
+
+		rows.forEach((row) => {
+			const hay = row.dataset.haystack || "";
+			const ok = !parts.length || parts.every((part) => hay.includes(part));
+			row.hidden = !ok;
+			if (ok) shown++;
+		});
+
+		if (countEl) countEl.textContent = `${shown} / ${rows.length}`;
+		if (emptyEl) emptyEl.hidden = shown > 0;
+
+		if (syncUrl) {
+			const url = new URL(location.href);
+			if (query.trim()) url.searchParams.set("q", query.trim());
+			else url.searchParams.delete("q");
+			history.replaceState(null, "", url.pathname + url.search);
+		}
+	}
+
+	input?.addEventListener("input", () => runSearch(input.value));
+	termBtns.forEach((btn) => {
+		btn.addEventListener("click", () => {
+			if (!input) return;
+			input.value = btn.dataset.term || "";
+			runSearch(input.value);
+			input.focus();
+		});
+	});
+	document.querySelector("#f-search-reset")?.addEventListener("click", () => {
+		if (!input) return;
+		input.value = "";
+		runSearch("");
+		input.focus();
+	});
+
+	const initialQ = new URLSearchParams(location.search).get("q") || "";
+	if (input && initialQ) {
+		input.value = initialQ;
+		runSearch(initialQ, false);
+	}
+</script>

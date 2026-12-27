@@ -1,0 +1,546 @@
+// Zero-dependency 2-Pass WebGL2 Spatial Engine for Statur Lab
+// Pass 1: Procedural CleanRoom corrugated architectural walls + volumetric mineral nebula + film grain
+// Pass 2: 14,000-particle 3D spatial sculptures + GPU cursor fluid dispersion
+
+export type SceneKey =
+	| "home"
+	| "observatory"
+	| "post"
+	| "archive"
+	| "taxonomy"
+	| "about"
+	| "error";
+
+export interface FolioGLController {
+	setTint: (hex: string) => void;
+	setPaper: (isPaper: boolean) => void;
+	setCam: (cam: [number, number, number]) => void;
+	setFluid: (strength: number) => void;
+	project3D: (pos3: [number, number, number]) => [number, number];
+}
+
+declare global {
+	interface Window {
+		__folioGL?: FolioGLController;
+	}
+}
+
+interface ScenePreset {
+	rib: number;
+	fluid: number;
+	dim: number;
+	cam: [number, number, number];
+}
+
+const PRESETS: Record<SceneKey, ScenePreset> = {
+	home: { rib: 0.28, fluid: 0.42, dim: 1.0, cam: [0, 0, 4.7] },
+	observatory: { rib: 0.92, fluid: 1.45, dim: 1.08, cam: [-0.28, 0, 4.15] },
+	post: { rib: 0.12, fluid: 0.08, dim: 0.22, cam: [0, 0.35, 6.4] },
+	archive: { rib: 0.2, fluid: 0.22, dim: 0.68, cam: [-0.45, 0, 5.1] },
+	taxonomy: { rib: 0.36, fluid: 0.55, dim: 1.02, cam: [0, 0, 4.8] },
+	about: { rib: 0.52, fluid: 0.48, dim: 0.94, cam: [0, 0, 4.3] },
+	error: { rib: 0.44, fluid: 0.9, dim: 0.96, cam: [0.22, 0, 4.65] },
+};
+
+function hexToRgb01(hex: string): [number, number, number] {
+	const h = hex.replace("#", "").trim();
+	if (h.length !== 6) return [0.55, 0.66, 0.74];
+	return [
+		Number.parseInt(h.slice(0, 2), 16) / 255,
+		Number.parseInt(h.slice(2, 4), 16) / 255,
+		Number.parseInt(h.slice(4, 6), 16) / 255,
+	];
+}
+
+function buildFormation(scene: SceneKey, count: number): Float32Array {
+	const a = new Float32Array(count * 3);
+	let seed = 1337;
+	const rnd = () => {
+		seed = (seed * 16807) % 2147483647;
+		return (seed - 1) / 2147483646;
+	};
+
+	for (let i = 0; i < count; i++) {
+		const p = i / count;
+		let x = 0;
+		let y = 0;
+		let z = 0;
+
+		if (scene === "home") {
+			if (p < 0.65) {
+				const t = p / 0.65;
+				const ang = t * Math.PI * 6.6 + (i % 2 ? Math.PI : 0);
+				const r = 0.48 + Math.sin(t * Math.PI) * 0.34 + (rnd() - 0.5) * 0.22;
+				x = 0.78 + Math.cos(ang) * r + (rnd() - 0.5) * 0.14;
+				y = (t - 0.5) * 4.4 + (rnd() - 0.5) * 0.1;
+				z = Math.sin(ang) * r + (rnd() - 0.5) * 0.16;
+			} else if (p < 0.87) {
+				const ang = rnd() * Math.PI * 2;
+				const r = 1.15 + rnd() * 1.15;
+				const tilt = 0.42;
+				x = 0.78 + Math.cos(ang) * r;
+				const ry = (rnd() - 0.5) * 0.06;
+				const rz = Math.sin(ang) * r;
+				y = ry * Math.cos(tilt) - rz * Math.sin(tilt);
+				z = ry * Math.sin(tilt) + rz * Math.cos(tilt);
+			} else {
+				x = (rnd() - 0.5) * 8.5;
+				y = (rnd() - 0.5) * 5.2;
+				z = -1.6 - rnd() * 3.8;
+			}
+		} else if (scene === "observatory") {
+			if (p < 0.72) {
+				let u = (rnd() - 0.5) * 2.55;
+				let v = (rnd() - 0.5) * 1.58;
+				if (u + v > 1.72) {
+					u -= 0.38;
+					v -= 0.38;
+				}
+				if (u + v < -1.72) {
+					u += 0.38;
+					v += 0.38;
+				}
+				const rr = Math.hypot(u, v);
+				x = u - 0.28;
+				y = v;
+				z = Math.sin(rr * 8.5) * 0.045 + (rnd() - 0.5) * 0.065;
+			} else if (p < 0.88) {
+				const ang = rnd() * Math.PI * 2;
+				const r = i % 3 === 0 ? 0.66 : i % 3 === 1 ? 1.14 : 1.54;
+				x = -0.28 + Math.cos(ang) * r;
+				y = Math.sin(ang) * r * 0.84;
+				z = 0.08 + (rnd() - 0.5) * 0.04;
+			} else {
+				x = (rnd() - 0.5) * 7.6;
+				y = (rnd() - 0.5) * 4.6;
+				z = -1.2 - rnd() * 3.0;
+			}
+		} else if (scene === "post") {
+			const ang = rnd() * Math.PI * 2;
+			const r = 2.6 + rnd() * 4.2;
+			x = Math.cos(ang) * r;
+			y = Math.sin(ang) * r * 0.55 + 0.55;
+			z = -2.3 - rnd() * 3.5;
+		} else if (scene === "archive") {
+			const ring = i % 4;
+			const ang = rnd() * Math.PI * 2;
+			const rad = 0.65 + ring * 0.44 + (rnd() - 0.5) * 0.032;
+			const tx = ring * 0.46;
+			const ty = ring * 0.32;
+			const lx = Math.cos(ang) * rad;
+			const ly = Math.sin(ang) * rad;
+			const lz = (rnd() - 0.5) * 0.03;
+			const y1 = ly * Math.cos(tx) - lz * Math.sin(tx);
+			const z1 = ly * Math.sin(tx) + lz * Math.cos(tx);
+			x = 1.2 + lx * Math.cos(ty) + z1 * Math.sin(ty);
+			y = y1;
+			z = -lx * Math.sin(ty) + z1 * Math.cos(ty) - 0.35;
+		} else if (scene === "taxonomy") {
+			const centers: [number, number, number][] = [
+				[-1.25, 0.54, 0.1],
+				[1.24, -0.04, 0.2],
+				[-0.82, -0.82, -0.15],
+			];
+			const c = centers[i % 3];
+			const arm = (i % 6) * (Math.PI / 3);
+			const r = rnd() ** 0.72 * 0.96;
+			const ang = arm + r * 3.4 + (rnd() - 0.5) * 0.42;
+			x = c[0] + Math.cos(ang) * r;
+			y = c[1] + Math.sin(ang) * r * 0.72 + (rnd() - 0.5) * 0.2;
+			z = c[2] + Math.sin(ang * 2) * r * 0.32 + (rnd() - 0.5) * 0.24;
+		} else if (scene === "about") {
+			if (p < 0.84) {
+				const t = rnd() * Math.PI * 2;
+				const denom = 1 + Math.sin(t) ** 2;
+				const scale = 1.82;
+				const cx = (scale * Math.cos(t)) / denom;
+				const cy = (scale * Math.sin(t) * Math.cos(t)) / denom;
+				const phi = rnd() * Math.PI * 2;
+				const thick = 0.13 + rnd() * 0.08;
+				x = cx + Math.cos(phi) * thick;
+				y = cy + Math.sin(phi) * thick;
+				z = Math.sin(t * 2) * 0.42 + Math.sin(phi) * thick * 1.4;
+			} else {
+				x = (rnd() - 0.5) * 7.2;
+				y = (rnd() - 0.5) * 4.4;
+				z = -1.6 - rnd() * 3.0;
+			}
+		} else {
+			const ang = rnd() * Math.PI * 2;
+			const burst = rnd() < 0.18 ? rnd() * 2.3 : 1.15 + rnd() ** 2.2 * 1.35;
+			const gap = Math.sin(ang * 3) > 0.72 ? 0.45 : 0;
+			x = 0.32 + Math.cos(ang) * (burst + gap);
+			y = Math.sin(ang) * (burst + gap) * 0.88;
+			z = (rnd() - 0.5) * 0.72;
+		}
+
+		a[i * 3] = x;
+		a[i * 3 + 1] = y;
+		a[i * 3 + 2] = z;
+	}
+	return a;
+}
+
+const BG_VS = `#version 300 es
+out vec2 vUv;
+void main() {
+	vec2 pos = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+	vUv = pos;
+	gl_Position = vec4(pos * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+const BG_FS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform vec2 uRes;
+uniform float uTime;
+uniform vec2 uMouse;
+uniform vec3 uTint;
+uniform float uPaper;
+uniform float uRib;
+
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+		f.y
+	);
+}
+
+void main() {
+	vec2 uv = vUv;
+	float aspect = uRes.x / max(uRes.y, 1.0);
+	vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
+	vec2 m = (uMouse - 0.5) * vec2(aspect, 1.0);
+
+	float n1 = noise(p * 2.1 + vec2(uTime * 0.025, -uTime * 0.018));
+	float n2 = noise(p * 4.8 - vec2(uTime * 0.035, uTime * 0.022));
+	float mist = n1 * 0.65 + n2 * 0.35;
+
+	float ribFreq = max(86.0, uRes.x * 0.08);
+	float ribNormal = sin(uv.x * ribFreq * 6.28318) * 0.5 + 0.5;
+	float spot = exp(-length(p - m) * 2.1);
+	float centerLight = exp(-length(p - vec2(0.24, 0.04)) * 1.45);
+
+	float hA = exp(-length(p - vec2(-0.42, 0.22)) * 2.9);
+	float hB = exp(-length(p - vec2(0.46, -0.02)) * 2.9);
+	float hC = exp(-length(p - vec2(-0.28, -0.28)) * 3.1);
+	vec3 vol = vec3(0.55, 0.66, 0.74) * hA * 0.13
+	         + vec3(0.84, 0.63, 0.50) * hB * 0.11
+	         + vec3(0.71, 0.78, 0.74) * hC * 0.10;
+
+	vec3 darkBase = vec3(0.026, 0.033, 0.040);
+	vec3 darkGlow = uTint * (0.15 * centerLight + 0.17 * spot + 0.06 * mist) + vol * (0.45 + 0.55 * mist);
+	vec3 darkRibs = (uTint * 0.52 + vec3(0.2)) * pow(ribNormal, 4.0) * (0.05 + 0.13 * spot + 0.05 * centerLight) * uRib;
+	float vig = smoothstep(1.44, 0.22, length(p));
+	vec3 darkCol = (darkBase + darkGlow + darkRibs) * (0.64 + 0.36 * vig);
+
+	vec3 paperBase = vec3(0.918, 0.910, 0.882);
+	vec3 paperRibs = vec3(-0.024) * pow(ribNormal, 3.0) * uRib;
+	vec3 paperCol = mix(paperBase, vec3(0.94, 0.90, 0.86), 0.22 * spot) + paperRibs - vec3(0.032) * (1.0 - vig);
+
+	vec3 col = mix(darkCol, paperCol, uPaper);
+	col += (hash(gl_FragCoord.xy + fract(uTime) * 100.0) - 0.5) * 0.02;
+	fragColor = vec4(col, 1.0);
+}`;
+
+const PT_VS = `#version 300 es
+precision highp float;
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec4 aRand;
+
+uniform float uTime;
+uniform vec2 uRes;
+uniform vec2 uMouseNDC;
+uniform vec2 uMouseVel;
+uniform vec3 uCam;
+uniform float uFluid;
+uniform float uDpr;
+
+out vec4 vRand;
+out float vEnergy;
+out float vDepth;
+
+mat2 rot(float a) {
+	float c = cos(a), s = sin(a);
+	return mat2(c, -s, s, c);
+}
+
+void main() {
+	vec3 pos = aPos;
+	float angY = uTime * 0.13 + uMouseNDC.x * 0.26;
+	float angX = uMouseNDC.y * 0.18;
+	pos.xz = rot(angY) * pos.xz;
+	pos.yz = rot(angX) * pos.yz;
+	pos.y += sin(uTime * 0.65 + aRand.x * 6.2831) * 0.024;
+
+	vec3 viewPos = pos - uCam;
+	float fov = 1.65;
+	float aspect = uRes.x / max(uRes.y, 1.0);
+	float zSafe = min(-0.6, viewPos.z);
+	vec2 ndc = vec2((viewPos.x * fov) / (-zSafe * aspect), (viewPos.y * fov) / (-zSafe));
+
+	vec2 diff = ndc - uMouseNDC;
+	diff.x *= aspect;
+	float d = length(diff);
+	float inf = smoothstep(0.42, 0.0, d) * uFluid;
+	float velMag = clamp(length(uMouseVel) * 14.0, 0.0, 2.5);
+	vec2 dir = normalize(diff + vec2(0.0001));
+	vec2 swirl = vec2(-dir.y, dir.x);
+	vec2 disp = (dir * (0.14 + velMag * 0.18) + swirl * (0.12 + aRand.z * 0.1)) * inf;
+	ndc += vec2(disp.x / aspect, disp.y);
+
+	gl_Position = vec4(ndc, clamp((-zSafe - 0.6) / 14.0, 0.0, 1.0) * 2.0 - 1.0, 1.0);
+	float baseSize = mix(1.35, 4.4, aRand.y * aRand.y);
+	gl_PointSize = clamp((baseSize * (4.5 / -zSafe) + inf * 3.8) * uDpr, 1.2, 15.0);
+
+	vRand = aRand;
+	vEnergy = clamp(inf + velMag * inf * 0.6, 0.0, 1.0);
+	vDepth = clamp(1.0 - (-zSafe - 1.5) / 7.2, 0.14, 1.0);
+}`;
+
+const PT_FS = `#version 300 es
+precision highp float;
+in vec4 vRand;
+in float vEnergy;
+in float vDepth;
+out vec4 fragColor;
+
+uniform vec3 uTint;
+uniform float uPaper;
+uniform float uDim;
+
+void main() {
+	float r = length(gl_PointCoord - 0.5) * 2.0;
+	if (r > 1.0) discard;
+	float core = exp(-r * r * 5.4);
+	float halo = pow(1.0 - r, 2.2) * 0.44;
+	float alpha = (core + halo) * vDepth * uDim;
+
+	vec3 colB = vec3(0.867, 0.718, 0.533);
+	vec3 darkCol = mix(uTint, colB, step(0.76, vRand.z));
+	darkCol = mix(darkCol, vec3(0.95, 0.96, 0.95), core * 0.62 + vEnergy * 0.5);
+
+	vec3 paperCol = mix(vec3(0.11, 0.13, 0.16), vec3(0.910, 0.290, 0.153), step(0.75, vRand.z) + vEnergy * 0.62);
+	vec3 finalCol = mix(darkCol, paperCol, uPaper);
+	fragColor = vec4(finalCol, clamp(alpha * mix(0.82, 0.66, uPaper), 0.0, 1.0));
+}`;
+
+const canvas = document.querySelector<HTMLCanvasElement>("#folio-gl");
+if (canvas) {
+	const gl = canvas.getContext("webgl2", {
+		antialias: true,
+		alpha: false,
+		powerPreference: "high-performance",
+	});
+	const root = document.documentElement;
+	const scene = (root.dataset.scene as SceneKey) || "home";
+	const preset = PRESETS[scene] || PRESETS.home;
+	const initialTint = root.dataset.tint || "#8da8bd";
+	const initialPaper = root.dataset.polarity === "paper";
+	const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+	const count = innerWidth < 768 ? 6500 : 13500;
+
+	const state = {
+		tint: hexToRgb01(initialTint),
+		targetTint: hexToRgb01(initialTint),
+		paper: initialPaper ? 1 : 0,
+		targetPaper: initialPaper ? 1 : 0,
+		rib: preset.rib,
+		fluid: preset.fluid,
+		targetFluid: preset.fluid,
+		dim: preset.dim,
+		cam: [...preset.cam] as [number, number, number],
+		targetCam: [...preset.cam] as [number, number, number],
+		mx: 0.5,
+		my: 0.5,
+		smx: 0.5,
+		smy: 0.5,
+		vx: 0,
+		vy: 0,
+		t: 0,
+	};
+
+	let glW = innerWidth;
+	let glH = innerHeight;
+	let dpr = Math.min(devicePixelRatio || 1, 2);
+
+	const project3D = (pos3: [number, number, number]): [number, number] => {
+		const angY = state.t * 0.13 + (state.smx * 2 - 1) * 0.26;
+		const angX = (1 - state.smy * 2) * 0.18;
+		const [x, y, z] = pos3;
+		const cy = Math.cos(angY);
+		const sy = Math.sin(angY);
+		const x1 = x * cy - z * sy;
+		const z1 = x * sy + z * cy;
+		const cx = Math.cos(angX);
+		const sx = Math.sin(angX);
+		const y2 = y * cx - z1 * sx;
+		const z2 = y * sx + z1 * cx;
+
+		const vx = x1 - state.cam[0];
+		const vy = y2 - state.cam[1];
+		const vz = Math.min(-0.6, z2 - state.cam[2]);
+		const fov = 1.65;
+		const aspect = glW / Math.max(glH, 1);
+		const ndcX = (vx * fov) / (-vz * aspect);
+		const ndcY = (vy * fov) / -vz;
+		return [(ndcX * 0.5 + 0.5) * glW, (0.5 - ndcY * 0.5) * glH];
+	};
+
+	window.__folioGL = {
+		setTint(hex: string) {
+			state.targetTint = hexToRgb01(hex);
+		},
+		setPaper(isPaper: boolean) {
+			state.targetPaper = isPaper ? 1 : 0;
+		},
+		setCam(cam: [number, number, number]) {
+			state.targetCam = [...cam];
+		},
+		setFluid(strength: number) {
+			state.targetFluid = strength;
+		},
+		project3D,
+	};
+
+	if (gl) {
+		const compile = (type: number, src: string) => {
+			const s = gl.createShader(type)!;
+			gl.shaderSource(s, src);
+			gl.compileShader(s);
+			return s;
+		};
+		const link = (vs: string, fs: string) => {
+			const p = gl.createProgram()!;
+			gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+			gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+			gl.linkProgram(p);
+			return p;
+		};
+
+		const bgProg = link(BG_VS, BG_FS);
+		const ptProg = link(PT_VS, PT_FS);
+		const bgVao = gl.createVertexArray();
+		const ptVao = gl.createVertexArray();
+		gl.bindVertexArray(ptVao);
+
+		const posBuf = gl.createBuffer();
+		gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+		gl.bufferData(gl.ARRAY_BUFFER, buildFormation(scene, count), gl.STATIC_DRAW);
+		gl.enableVertexAttribArray(0);
+		gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
+		const randData = new Float32Array(count * 4);
+		for (let i = 0; i < randData.length; i++) randData[i] = Math.random();
+		const randBuf = gl.createBuffer();
+		gl.bindBuffer(gl.ARRAY_BUFFER, randBuf);
+		gl.bufferData(gl.ARRAY_BUFFER, randData, gl.STATIC_DRAW);
+		gl.enableVertexAttribArray(1);
+		gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
+		gl.bindVertexArray(null);
+
+		const bgLoc = {
+			res: gl.getUniformLocation(bgProg, "uRes"),
+			time: gl.getUniformLocation(bgProg, "uTime"),
+			mouse: gl.getUniformLocation(bgProg, "uMouse"),
+			tint: gl.getUniformLocation(bgProg, "uTint"),
+			paper: gl.getUniformLocation(bgProg, "uPaper"),
+			rib: gl.getUniformLocation(bgProg, "uRib"),
+		};
+		const ptLoc = {
+			time: gl.getUniformLocation(ptProg, "uTime"),
+			res: gl.getUniformLocation(ptProg, "uRes"),
+			mouseNDC: gl.getUniformLocation(ptProg, "uMouseNDC"),
+			mouseVel: gl.getUniformLocation(ptProg, "uMouseVel"),
+			cam: gl.getUniformLocation(ptProg, "uCam"),
+			fluid: gl.getUniformLocation(ptProg, "uFluid"),
+			dpr: gl.getUniformLocation(ptProg, "uDpr"),
+			tint: gl.getUniformLocation(ptProg, "uTint"),
+			paper: gl.getUniformLocation(ptProg, "uPaper"),
+			dim: gl.getUniformLocation(ptProg, "uDim"),
+		};
+
+		const resize = () => {
+			dpr = Math.min(devicePixelRatio || 1, 2);
+			glW = innerWidth;
+			glH = innerHeight;
+			canvas.width = Math.max(1, Math.floor(glW * dpr));
+			canvas.height = Math.max(1, Math.floor(glH * dpr));
+			gl.viewport(0, 0, canvas.width, canvas.height);
+		};
+		addEventListener("resize", resize, { passive: true });
+		resize();
+
+		window.addEventListener(
+			"pointermove",
+			(e: PointerEvent) => {
+				const nx = e.clientX / Math.max(glW, 1);
+				const ny = e.clientY / Math.max(glH, 1);
+				state.vx = (nx - state.mx) * 2.4;
+				state.vy = -(ny - state.my) * 2.4;
+				state.mx = nx;
+				state.my = ny;
+			},
+			{ passive: true },
+		);
+
+		const t0 = performance.now();
+		const render = (now: number) => {
+			if (!document.hidden) {
+				state.t = reduced ? 0 : (now - t0) * 0.001;
+				for (let i = 0; i < 3; i++) {
+					state.tint[i] += (state.targetTint[i] - state.tint[i]) * 0.06;
+					state.cam[i] += (state.targetCam[i] - state.cam[i]) * 0.06;
+				}
+				state.paper += (state.targetPaper - state.paper) * 0.08;
+				state.fluid += (state.targetFluid - state.fluid) * 0.08;
+				state.smx += (state.mx - state.smx) * 0.09;
+				state.smy += (state.my - state.smy) * 0.09;
+				state.vx *= 0.9;
+				state.vy *= 0.9;
+
+				gl.disable(gl.BLEND);
+				gl.useProgram(bgProg);
+				gl.bindVertexArray(bgVao);
+				gl.uniform2f(bgLoc.res, canvas.width, canvas.height);
+				gl.uniform1f(bgLoc.time, state.t);
+				gl.uniform2f(bgLoc.mouse, state.smx, 1 - state.smy);
+				gl.uniform3fv(bgLoc.tint, state.tint);
+				gl.uniform1f(bgLoc.paper, state.paper);
+				gl.uniform1f(bgLoc.rib, state.rib);
+				gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+				gl.enable(gl.BLEND);
+				if (state.paper > 0.5)
+					gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+				else gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+
+				gl.useProgram(ptProg);
+				gl.bindVertexArray(ptVao);
+				gl.uniform1f(ptLoc.time, state.t);
+				gl.uniform2f(ptLoc.res, canvas.width, canvas.height);
+				gl.uniform2f(ptLoc.mouseNDC, state.smx * 2 - 1, 1 - state.smy * 2);
+				gl.uniform2f(ptLoc.mouseVel, state.vx, state.vy);
+				gl.uniform3fv(ptLoc.cam, state.cam);
+				gl.uniform1f(ptLoc.fluid, state.fluid);
+				gl.uniform1f(ptLoc.dpr, dpr);
+				gl.uniform3fv(ptLoc.tint, state.tint);
+				gl.uniform1f(ptLoc.paper, state.paper);
+				gl.uniform1f(ptLoc.dim, state.dim);
+				gl.drawArrays(gl.POINTS, 0, count);
+				gl.bindVertexArray(null);
+			}
+			requestAnimationFrame(render);
+		};
+		requestAnimationFrame(render);
+	}
+}

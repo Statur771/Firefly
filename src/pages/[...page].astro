@@ -1,51 +1,336 @@
 ---
-import { coastCover } from "@/utils/coast-cover";
 import type { GetStaticPaths } from "astro";
-
-
-import PaperRoutes from "@/components/coast/PaperRoutes.astro";
-import PostMeta from "@/components/coast/PostMeta.astro";
 import { siteConfig } from "@/config";
-import CoastLayout from "@/layouts/CoastLayout.astro";
+import FolioLayout from "@/layouts/FolioLayout.astro";
+import { coastCover } from "@/utils/coast-cover";
 import { getSortedPosts } from "@/utils/content-utils";
-import { getPostUrlBySlug } from "@/utils/url-utils";
+import {
+	formatDotDate,
+	getCategoryTint,
+	getPostMinutes,
+} from "@/utils/folio-meta";
+import {
+	getCategoryUrl,
+	getPostUrlBySlug,
+	removeFileExtension,
+} from "@/utils/url-utils";
+
 export const getStaticPaths = (async ({ paginate }) => {
-	return paginate(await getSortedPosts(), { pageSize: siteConfig.pagination.postsPerPage });
+	return paginate(await getSortedPosts(), {
+		pageSize: siteConfig.pagination.postsPerPage,
+	});
 }) satisfies GetStaticPaths;
+
 const { page } = Astro.props;
+const isFirst = page.currentPage === 1;
+const categories = [
+	...new Set(page.data.map((p) => p.data.category).filter(Boolean)),
+] as string[];
+const dispatches = page.data.slice(0, 3);
+const year = new Date().getFullYear();
 ---
-<CoastLayout title={page.currentPage > 1 ? "文章 · 第 " + page.currentPage + " 页" : undefined}>
-	{page.currentPage === 1 && <PaperRoutes first={page.data[0] ? getPostUrlBySlug(page.data[0].id) : "/archive/"} />}
-	<section class="stream" id="articles">
-		{page.currentPage === 1 ? <h2 class="catalogue">文章图录</h2> : <div class="welcome">
-			<h1>{page.currentPage === 1 ? "Statur 的博客" : "往期文章"}</h1>
-			<p>写点技术，聊聊设计，也记下生活里的小事。</p>
-		</div>}
-		<div class="shelf">
-			<div class="filters" role="group" aria-label="筛选文章">
-				<button aria-pressed="true" data-filter="">全部</button>
-				{[...new Set(page.data.map(p=>p.data.category).filter(Boolean))].map(c=><button aria-pressed="false" data-filter={c}>{c}</button>)}
-			</div>
-			<button class="cat" aria-label="小猫，帮我挑篇文章" aria-expanded="false" aria-controls="cat-note"><img src="/coast/cat.svg" alt="" width="44" height="44"/></button>
-			<div id="cat-note" hidden><strong>今天读点什么？</strong><a id="surprise" href="/archive/">随机读一篇 →</a><a href="/island/">去小岛找我 ↗</a></div>
-		</div>
-		<a id="resume" hidden></a>
-		{page.data.map((entry,i) => (
-			<article class="story" data-topic={entry.data.category}>
-				<a href={getPostUrlBySlug(entry.id)}>
-					{page.currentPage > 1 && i===0 && coastCover(entry) && <div class="photo"><img fetchpriority="high" src={coastCover(entry)} alt="" /></div>}
-					<div class="summary">
-						<h2>{entry.data.title}</h2>
-						<p>{entry.data.description}</p>
-						<PostMeta entry={entry}/><span class="read-mark"></span>
+<FolioLayout
+	title={isFirst ? undefined : `航志 · 第 ${page.currentPage} 页`}
+	scene="home"
+	tint="#8da8bd"
+>
+	{isFirst && (
+		<section class="f-hero" aria-label="主视口">
+			<div class="f-hero-watermark" aria-hidden="true">STELLAR</div>
+			<div class="f-wrap f-hero-grid">
+				<div>
+					<div class="f-hero-eyebrow">
+						<span class="f-knockout">STATUR LAB.LLC.</span>
+						<span>ORBITAL EDITION · VOL. 01 · {year}</span>
 					</div>
-				</a>
-			</article>
-		))}
-		<div class="pager">
-			{page.url.prev && <a href={page.url.prev}>← 上一页</a>}
-			<a href="/archive/">全部文章 →</a>
-			{page.url.next && <a href={page.url.next}>下一页 →</a>}
+
+					<h1 class="f-hero-title">
+						STELLAR
+						<em>PIONEER</em>
+					</h1>
+
+					<p class="f-hero-cn">群星 · 科技 · 先锋 · 极简</p>
+
+					<p class="f-hero-lead">
+						写代码，画界面，记录深空与海岸之间的每一次实验。在这里，文字是轨道上的标本，也是可交互的工程图纸。
+					</p>
+
+					<div class="f-hero-actions">
+						<a class="f-btn f-btn-solid" href="/observatory/" data-cursor="ATLAS  ↗">
+							进入星穹观测台 ↗
+						</a>
+						<a class="f-btn" href="#archive-stream" data-cursor="READ  ↓">
+							阅读精选航志 ↓
+						</a>
+					</div>
+
+					<div class="f-explore-bar" aria-label="快速导航">
+						<span>EXPLORE //</span>
+						{categories.map((cat, idx) => (
+							<a
+								href={getCategoryUrl(cat)}
+								data-tint={getCategoryTint(cat, idx)}
+								data-cursor="TOPIC  →"
+							>
+								{String(idx + 1).padStart(2, "0")} {cat}
+							</a>
+						))}
+						<a href="/tags/" data-tint="#afa6bf" data-cursor="NEBULA  →">光谱星云</a>
+						<a href="/about/" data-tint="#d5a07f" data-cursor="ABOUT  →">观测员档案</a>
+					</div>
+				</div>
+
+				<aside class="f-dispatch-panel" aria-label="最新航志速览">
+					<div class="f-dispatch-head">
+						<span>LATEST DISPATCH // {String(page.total).padStart(2, "0")} RECORDS</span>
+						<span style="color: var(--f-amber);">HOVER TO TINT</span>
+					</div>
+					{dispatches.map((entry, idx) => {
+						const tint = getCategoryTint(entry.data.category, idx);
+						return (
+							<a
+								class="f-dispatch-row"
+								href={getPostUrlBySlug(entry.id)}
+								data-tint={tint}
+								data-cursor="READ  ↗"
+							>
+								<div>
+									<small style={`color: ${tint};`}>
+										{String(idx + 1).padStart(2, "0")} // {entry.data.category || "日志"} · {formatDotDate(entry.data.published)}
+									</small>
+									<strong class="f-rgb">{entry.data.title}</strong>
+								</div>
+								<span class="f-mono" style="color: var(--f-muted); font-size: 13px;">↗</span>
+							</a>
+						);
+					})}
+				</aside>
+			</div>
+		</section>
+	)}
+
+	<section class="f-section" id="archive-stream" aria-label="文章图录">
+		<div class="f-wrap">
+			<div class="f-sec-head">
+				<div>
+					<div class="f-mono" style="font-size: 11px; color: var(--f-amber);">
+						{isFirst ? "INDEX 01 // FEATURED MONOGRAPHS" : `INDEX 01 // PAGE ${page.currentPage}`}
+					</div>
+					<h2>{isFirst ? "精选航志与实验图录" : "往期航志归档"}</h2>
+				</div>
+				<div class="f-mono" style="font-size: 12px; color: var(--f-muted);">
+					{String(page.total).padStart(2, "0")} 篇收录 · 悬停切换环境光
+				</div>
+			</div>
+
+			<a id="f-resume" class="f-resume-bar" hidden data-cursor="RESUME  →"></a>
+
+			<div class="f-filter-bar">
+				<div class="f-filters" role="group" aria-label="按分类筛选文章">
+					<button
+						type="button"
+						aria-pressed="true"
+						data-filter=""
+						data-tint="#8da8bd"
+						data-cursor="FILTER"
+					>
+						全部 ({page.data.length})
+					</button>
+					{categories.map((cat, idx) => (
+						<button
+							type="button"
+							aria-pressed="false"
+							data-filter={cat}
+							data-tint={getCategoryTint(cat, idx)}
+							data-cursor="FILTER"
+						>
+							{cat}
+						</button>
+					))}
+				</div>
+
+				<div class="f-view-switch" role="group" aria-label="切换视图">
+					<button type="button" data-view="grid" aria-pressed="true" data-cursor="GRID">
+						图录网格
+					</button>
+					<button type="button" data-view="list" aria-pressed="false" data-cursor="LIST">
+						编年索引
+					</button>
+				</div>
+			</div>
+
+			<div id="f-home-cards" class="f-cards">
+				{page.data.map((entry, idx) => {
+					const slug = removeFileExtension(entry.id);
+					const tint = getCategoryTint(entry.data.category, idx);
+					const cover = coastCover(entry) || "/folio/hero_helical_spine.webp";
+					const minutes = getPostMinutes(entry.body);
+					return (
+						<article
+							class="f-card"
+							data-topic={entry.data.category || ""}
+							data-tint={tint}
+							data-slug={slug}
+						>
+							<a href={getPostUrlBySlug(entry.id)} data-cursor="READ  ↗">
+								<div class="f-card-media f-chamfer-sm">
+									<img
+										src={cover}
+										alt={entry.data.title}
+										loading={idx === 0 ? "eager" : "lazy"}
+										decoding="async"
+									/>
+									<div class="f-card-pills">
+										{entry.data.category && <span>{entry.data.category}</span>}
+										<span>{minutes} MIN</span>
+										{entry.data.tags.slice(0, 2).map((tag) => (
+											<span>#{tag}</span>
+										))}
+									</div>
+								</div>
+								<div class="f-card-body">
+									<div class="f-card-meta">
+										<span style="display: inline-flex; align-items: center; gap: 7px;">
+											<i
+												style={`width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: ${tint};`}
+											></i>
+											{String(idx + 1).padStart(2, "0")} · {entry.data.category || "日志"}
+										</span>
+										<span>
+											<time datetime={entry.data.published.toISOString()}>
+												{formatDotDate(entry.data.published)}
+											</time>
+											<span class="f-read-done" data-done-slug={slug} hidden> · 已读完</span>
+										</span>
+									</div>
+									<h3 class="f-rgb">{entry.data.title}</h3>
+									<p>{entry.data.description}</p>
+								</div>
+							</a>
+						</article>
+					);
+				})}
+			</div>
+
+			<div class="f-home-pager">
+				{page.url.prev ? (
+					<a class="f-btn" href={page.url.prev} data-cursor="PREV  ←">← 上一页</a>
+				) : (
+					<span class="f-mono" style="font-size: 11px; color: var(--f-muted);">
+						EPOCH 01 · ARCHIVE STREAM
+					</span>
+				)}
+				<div style="display: flex; flex-wrap: wrap; gap: 10px;">
+					<a class="f-btn" href="/archive/" data-cursor="ARCHIVE  →">进入内部星库 →</a>
+					<a class="f-btn" href="/tags/" data-cursor="NEBULA  →">光谱星云 →</a>
+					{page.url.next && (
+						<a class="f-btn f-btn-solid" href={page.url.next} data-cursor="NEXT  →">下一页 →</a>
+					)}
+				</div>
+			</div>
 		</div>
 	</section>
-</CoastLayout>
+</FolioLayout>
+
+<style>
+	.f-resume-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 14px;
+		padding: 12px 16px;
+		margin-bottom: 22px;
+		border: 1px solid var(--f-amber);
+		background: var(--f-panel);
+		backdrop-filter: blur(10px);
+		font: 12.5px var(--f-mono);
+		color: var(--f-ink);
+	}
+	.f-read-done {
+		color: var(--f-amber);
+	}
+	.f-home-pager {
+		margin-top: 40px;
+		padding-top: 24px;
+		border-top: 1px solid var(--f-line);
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 14px;
+	}
+</style>
+
+<script>
+	import { setGlobalTint } from "@/scripts/folio-ui";
+
+	// 1. Category Filter
+	const filterBtns = document.querySelectorAll<HTMLButtonElement>(".f-filters [data-filter]");
+	const cards = document.querySelectorAll<HTMLElement>("#f-home-cards .f-card");
+
+	filterBtns.forEach((btn) => {
+		btn.addEventListener("click", () => {
+			const topic = btn.dataset.filter || "";
+			filterBtns.forEach((b) =>
+				b.setAttribute("aria-pressed", String(b === btn)),
+			);
+			cards.forEach((card) => {
+				card.hidden = !!topic && card.dataset.topic !== topic;
+			});
+			if (btn.dataset.tint) setGlobalTint(btn.dataset.tint);
+		});
+	});
+
+	// 2. Grid / List View Switcher
+	const cardsWrap = document.querySelector<HTMLElement>("#f-home-cards");
+	const viewBtns = document.querySelectorAll<HTMLButtonElement>(".f-view-switch [data-view]");
+
+	function applyView(mode: "grid" | "list") {
+		if (!cardsWrap) return;
+		cardsWrap.classList.toggle("is-list", mode === "list");
+		viewBtns.forEach((b) =>
+			b.setAttribute("aria-pressed", String(b.dataset.view === mode)),
+		);
+		try {
+			localStorage.setItem("statur-home-view", mode);
+		} catch {}
+	}
+
+	viewBtns.forEach((btn) => {
+		btn.addEventListener("click", () => {
+			applyView(btn.dataset.view === "list" ? "list" : "grid");
+		});
+	});
+
+	try {
+		const savedView = localStorage.getItem("statur-home-view");
+		if (savedView === "list") applyView("list");
+	} catch {}
+
+	// 3. Reading Progress Memory ("已读完" + Resume Banner)
+	try {
+		const doneRaw = localStorage.getItem("statur-read-done");
+		if (doneRaw) {
+			const done = new Set<string>(JSON.parse(doneRaw));
+			document.querySelectorAll<HTMLElement>("[data-done-slug]").forEach((el) => {
+				if (el.dataset.doneSlug && done.has(el.dataset.doneSlug)) {
+					el.hidden = false;
+				}
+			});
+		}
+		const lastRaw = localStorage.getItem("statur-last-read");
+		const resumeEl = document.querySelector<HTMLAnchorElement>("#f-resume");
+		if (lastRaw && resumeEl) {
+			const last = JSON.parse(lastRaw) as {
+				url?: string;
+				title?: string;
+				pct?: number;
+			};
+			if (last.url && last.title && (last.pct ?? 0) > 8 && (last.pct ?? 0) < 95) {
+				resumeEl.href = last.url;
+				resumeEl.innerHTML = `<span>RESUME READING // 继续阅读「${last.title}」</span><span style="color: var(--f-amber);">${last.pct}% →</span>`;
+				resumeEl.hidden = false;
+			}
+		}
+	} catch {}
+</script>

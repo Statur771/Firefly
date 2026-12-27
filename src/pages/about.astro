@@ -1,16 +1,152 @@
 ---
-import Folio from "@/components/coast/Folio.astro";
 import { getEntry, render } from "astro:content";
-import CoastLayout from "@/layouts/CoastLayout.astro";
-import "@/styles/inner-pages.css";
+import FolioLayout from "@/layouts/FolioLayout.astro";
+
 const about = await getEntry("spec", "about");
 if (!about) throw new Error("About page content not found");
 const { Content } = await render(about);
 ---
-<CoastLayout title="关于我">
-	<article class="reading">
-		<Folio mode="关于" />
-		<img class="article-cover" src="/coast/sea.webp" alt="海岸边的猫" />
-		<div class="prose"><Content /></div>
-	</article>
-</CoastLayout>
+<FolioLayout
+	title="关于我"
+	description="Statur 个人档案：群星、科技与先锋极简主义实验记录，含 Bilibili 与 GitHub 坐标。"
+	image="/folio/sculpture_infinity_glass.webp"
+	scene="about"
+	tint="#d5a07f"
+>
+	<!-- Rhine-Inspired Monumental 3-Column Pillars over Live 3D Infinity Sculpture -->
+	<section class="f-pillars" aria-label="核心理念三支柱">
+		<div class="f-pillar" data-tint="#8da8bd">
+			<span class="f-mono" style="font-size: 11px; color: var(--f-sky);">
+				01 // OBSERVATION
+			</span>
+			<div>
+				<h2>STARS</h2>
+				<p>
+					以深空星图与轨道坐标为母题，把零散灵感沉淀为长期可检索的标本与航志。
+				</p>
+			</div>
+		</div>
+
+		<div class="f-pillar" data-tint="#b5c8bc">
+			<span class="f-mono" style="font-size: 11px; color: var(--f-mint);">
+				02 // ARCHITECTURE
+			</span>
+			<div>
+				<h2>TECH</h2>
+				<p>
+					追求零冗余的现代前端工程、WebGL2 实时粒子着色器与低延迟边缘交付。
+				</p>
+			</div>
+		</div>
+
+		<div class="f-pillar" data-tint="#d5a07f">
+			<span class="f-mono" style="font-size: 11px; color: var(--f-copper);">
+				03 // AVANT-GARDE
+			</span>
+			<div>
+				<h2>PIONEER</h2>
+				<p>
+					在深空黑曜与档案石纸两重极性之间自由切换，保留纯粹的建筑留白与秩序。
+				</p>
+			</div>
+		</div>
+	</section>
+
+	<section class="f-wrap f-about-grid" aria-label="观测员详细档案">
+		<aside class="f-avatar-card f-chamfer-sm">
+			<img src="/folio/avatar_cat_star_emblem.webp" alt="Statur 星猫徽章" />
+			<div>
+				<span class="f-knockout">ID CONFIRMED : STATUR</span>
+				<p class="f-mono" style="margin: 12px 0 0; font-size: 11.5px; line-height: 1.8; color: var(--f-muted);">
+					SECTOR : FRONTEND &amp; VISUAL LAB<br />
+					BILIBILI : UID 693326930<br />
+					GITHUB : @Statur771<br />
+					EPOCH : SINCE 2026.07.29
+				</p>
+			</div>
+
+			<button
+				id="f-freq-btn"
+				type="button"
+				class="f-btn"
+				style="justify-content: center;"
+				data-cursor="RESONATE"
+			>
+				◈ 激荡轨道共振波
+			</button>
+
+			<div class="f-about-links">
+				<a
+					class="f-btn f-btn-solid"
+					href="https://space.bilibili.com/693326930"
+					target="_blank"
+					rel="noopener"
+					data-cursor="BILI  ↗"
+				>
+					BILIBILI ↗
+				</a>
+				<a
+					class="f-btn"
+					href="https://github.com/Statur771"
+					target="_blank"
+					rel="noopener"
+					data-cursor="EXT  ↗"
+				>
+					GITHUB ↗
+				</a>
+				<a class="f-btn" href="/rss.xml" data-cursor="RSS  ↗">
+					RSS ↗
+				</a>
+			</div>
+		</aside>
+
+		<article class="f-prose-shell">
+			<figure class="f-about-banner-wrap">
+				<img
+					class="f-about-banner f-chamfer-sm"
+					src="/folio/sculpture_infinity_glass.webp"
+					alt="无限符号玻璃晶体雕塑"
+				/>
+				<figcaption class="f-mono" style="margin-top: 8px; font-size: 11px; color: var(--f-muted);">
+					FIG. 00 // STATUR LAB · CONTINUOUS ORBITAL MONUMENT
+				</figcaption>
+			</figure>
+			<div class="f-prose">
+				<Content />
+			</div>
+		</article>
+	</section>
+</FolioLayout>
+
+<style>
+	.f-about-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.f-about-banner-wrap {
+		margin: 0 0 28px;
+	}
+	.f-about-banner {
+		width: 100%;
+		max-height: 300px;
+		object-fit: cover;
+		border: 1px solid var(--f-line-strong);
+	}
+</style>
+
+<script>
+	import { setGlobalTint } from "@/scripts/folio-ui";
+
+	const TINTS = ["#d5a07f", "#8da8bd", "#b5c8bc", "#afa6bf", "#ddb788"];
+	let idx = 0;
+	const btn = document.querySelector<HTMLButtonElement>("#f-freq-btn");
+	btn?.addEventListener("click", () => {
+		idx = (idx + 1) % TINTS.length;
+		const next = TINTS[idx];
+		setGlobalTint(next);
+		window.__folioGL?.setFluid(2.2);
+		window.setTimeout(() => window.__folioGL?.setFluid(0.48), 950);
+		btn.textContent = `◈ 共振频段 ${next.toUpperCase()}`;
+	});
+</script>

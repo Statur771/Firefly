@@ -1,40 +1,316 @@
 ---
-import { coastCover } from "@/utils/coast-cover";
 import { render } from "astro:content";
-import CoastLayout from "@/layouts/CoastLayout.astro";
-import "@/styles/inner-pages.css";
-import { getSortedPosts } from "@/utils/content-utils";
-import { getPostUrlBySlug, getTagUrl, removeFileExtension } from "@/utils/url-utils";
-import PostMeta from "@/components/coast/PostMeta.astro";
 import EncryptedPost from "@/components/features/EncryptedPost.astro";
 import KatexManager from "@/components/features/KatexManager.astro";
 import { profileConfig } from "@/config";
+import FolioLayout from "@/layouts/FolioLayout.astro";
+import { coastCover } from "@/utils/coast-cover";
+import { getSortedPosts } from "@/utils/content-utils";
+import {
+	formatDotDate,
+	getCategoryTint,
+	getPostMinutes,
+} from "@/utils/folio-meta";
+import {
+	getCategoryUrl,
+	getPostUrlBySlug,
+	getTagUrl,
+	removeFileExtension,
+} from "@/utils/url-utils";
+
 export async function getStaticPaths() {
 	const entries = await getSortedPosts();
-	return entries.map(entry => ({params: {slug: removeFileExtension(entry.id)}, props: {entry}}));
+	return entries.map((entry, idx) => ({
+		params: { slug: removeFileExtension(entry.id) },
+		props: { entry, index: idx + 1, total: entries.length },
+	}));
 }
-const { entry } = Astro.props;
+
+const { entry, index, total } = Astro.props;
 const { Content } = await render(entry);
-const { title, description, tags, nextSlug, nextTitle, prevSlug, prevTitle, password, passwordHint, author } = entry.data;
+const {
+	title,
+	description,
+	category,
+	tags,
+	published,
+	nextSlug,
+	nextTitle,
+	prevSlug,
+	prevTitle,
+	password,
+	passwordHint,
+	author,
+} = entry.data;
+
+const slug = removeFileExtension(entry.id);
 const cover = coastCover(entry);
+const tint = getCategoryTint(category, index - 1);
+const minutes = getPostMinutes(entry.body);
 ---
-<CoastLayout title={title} description={description || title} image={cover} article>
-	<article class="reading" data-pagefind-body={password ? undefined : ""}>
+<FolioLayout
+	title={title}
+	description={description || title}
+	image={cover}
+	article
+	scene="post"
+	tint={tint}
+>
+	<article
+		class="f-reader-wrap"
+		data-pagefind-body={password ? undefined : ""}
+		data-post-slug={slug}
+		data-post-title={title}
+	>
 		<KatexManager />
-		<div class="post-tools"><a href="/">← 返回首页</a><button id="font-size" aria-label="调整正文字号">Aa</button></div>
-		<div class="paper-index"><a href="/archive/">STATUR　/　文章图录</a><span>Paper Routes</span></div>
-		<PostMeta entry={entry}/>
-		<h1>{title}</h1>
-		<div class="byline"><img width="30" height="30" src="/statur.svg" alt=""/>{author || profileConfig.name}</div>
-		{cover && <img class="article-cover" src={cover} alt="" />}
-		<aside id="outline" hidden><strong>本文目录</strong><button aria-expanded="false" aria-controls="chapters">本文目录 <span></span></button><div id="chapters"></div></aside>
-		<div class="prose">
-			{password ? <EncryptedPost password={password} hint={passwordHint} slug={entry.id}><Content /></EncryptedPost> : <Content />}
-		</div>
-		<div class="tags">{tags.map(tag => <a href={getTagUrl(tag)}># {tag}</a>)}</div>
-		<div class="neighbors">
-			{nextSlug && <a href={getPostUrlBySlug(nextSlug)}>← {nextTitle}</a>}
-			{prevSlug && <a href={getPostUrlBySlug(prevSlug)}>{prevTitle} →</a>}
+
+		<header class="f-reader-header f-chamfer">
+			<div class="f-reader-top">
+				<a href="/archive/" data-cursor="ARCHIVE  ←">← 返回星库</a>
+				<span>
+					ARCHIVE {String(index).padStart(2, "0")} / {String(total).padStart(2, "0")}
+				</span>
+				<button
+					id="f-font-size"
+					type="button"
+					class="f-size-btn"
+					aria-label="切换正文字号"
+					data-cursor="SIZE  Aa"
+				>
+					Aa 17
+				</button>
+			</div>
+
+			<h1>{title}</h1>
+			{description && <p class="f-reader-desc">{description}</p>}
+
+			<div class="f-reader-meta">
+				{category && (
+					<a href={getCategoryUrl(category)} class="f-knockout" data-cursor="TOPIC  →">
+						{category}
+					</a>
+				)}
+				<time datetime={published.toISOString()}>{formatDotDate(published)}</time>
+				<span>· {minutes} 分钟阅读</span>
+				<span>· {author || profileConfig.name}</span>
+			</div>
+		</header>
+
+		{cover && (
+			<figure class="f-cover-fig">
+				<img class="f-reader-cover f-chamfer-sm" src={cover} alt={title} />
+				<figcaption class="f-cover-cap f-mono">
+					<span>FIG. {String(index).padStart(2, "0")} // {title}</span>
+					<a href={cover} target="_blank" rel="noopener" data-cursor="VIEW  ↗">
+						VIEW ORIGINAL ↗
+					</a>
+				</figcaption>
+			</figure>
+		)}
+
+		<div class="f-reader-grid">
+			<div class="f-prose-shell">
+				<div id="f-prose" class="f-prose">
+					{password ? (
+						<EncryptedPost password={password} hint={passwordHint} slug={entry.id}>
+							<Content />
+						</EncryptedPost>
+					) : (
+						<Content />
+					)}
+				</div>
+
+				{tags.length > 0 && (
+					<div class="f-post-tags" aria-label="文章标签">
+						{tags.map((tag) => (
+							<a href={getTagUrl(tag)} data-cursor="TAG  →">#{tag}</a>
+						))}
+					</div>
+				)}
+
+				{(nextSlug || prevSlug) && (
+					<nav class="f-neighbors" aria-label="相邻文章">
+						{nextSlug && (
+							<a href={getPostUrlBySlug(nextSlug)} data-cursor="PREV  ←">
+								<small>← PREVIOUS / 上一篇</small>
+								<strong>{nextTitle}</strong>
+							</a>
+						)}
+						{prevSlug && (
+							<a
+								href={getPostUrlBySlug(prevSlug)}
+								class="is-next"
+								data-cursor="NEXT  →"
+							>
+								<small>NEXT / 下一篇 →</small>
+								<strong>{prevTitle}</strong>
+							</a>
+						)}
+					</nav>
+				)}
+			</div>
+
+			<aside id="f-toc-wrap" class="f-toc" aria-label="文章目录">
+				<div class="f-toc-title">
+					<span>CONTENTS / 目录</span>
+					<span id="f-toc-pct">00%</span>
+				</div>
+				<nav id="f-toc-list" class="f-toc-list"></nav>
+				<button id="f-top-btn" type="button" class="f-top-btn" data-cursor="TOP  ↑">
+					↑ 回到顶部
+				</button>
+			</aside>
 		</div>
 	</article>
-</CoastLayout>
+</FolioLayout>
+
+<style>
+	.f-size-btn {
+		padding: 4px 10px;
+		border: 1px solid var(--f-line-strong);
+		color: var(--f-ink);
+		font: 11px var(--f-mono);
+		transition: border-color 180ms ease, color 180ms ease;
+	}
+	.f-size-btn:hover {
+		border-color: var(--f-amber);
+		color: var(--f-amber);
+	}
+	.f-cover-fig {
+		margin: 0 0 36px;
+	}
+	.f-cover-fig .f-reader-cover {
+		margin-bottom: 10px;
+	}
+	.f-cover-cap {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		font-size: 11px;
+		color: var(--f-muted);
+	}
+	.f-cover-cap a:hover {
+		color: var(--f-amber);
+	}
+	.f-top-btn {
+		margin-top: 20px;
+		padding: 7px 12px;
+		border: 1px solid var(--f-line);
+		font: 11px var(--f-mono);
+		color: var(--f-muted);
+		transition: border-color 180ms ease, color 180ms ease;
+	}
+	.f-top-btn:hover {
+		border-color: var(--f-amber);
+		color: var(--f-ink);
+	}
+</style>
+
+<script>
+	const articleEl = document.querySelector<HTMLElement>(".f-reader-wrap");
+	const proseEl = document.querySelector<HTMLElement>("#f-prose");
+	const sizeBtn = document.querySelector<HTMLButtonElement>("#f-font-size");
+	const tocWrap = document.querySelector<HTMLElement>("#f-toc-wrap");
+	const tocList = document.querySelector<HTMLElement>("#f-toc-list");
+	const tocPct = document.querySelector<HTMLElement>("#f-toc-pct");
+
+	// 1. Font Size Switcher
+	const SIZES = [16, 17, 19];
+	let sizeIdx = 1;
+	try {
+		const saved = Number(localStorage.getItem("statur-font-size"));
+		const found = SIZES.indexOf(saved);
+		if (found >= 0) sizeIdx = found;
+	} catch {}
+
+	function applySize() {
+		const px = SIZES[sizeIdx];
+		if (proseEl) proseEl.style.setProperty("--post-size", `${px}px`);
+		if (sizeBtn) sizeBtn.textContent = `Aa ${px}`;
+		try {
+			localStorage.setItem("statur-font-size", String(px));
+		} catch {}
+	}
+	sizeBtn?.addEventListener("click", () => {
+		sizeIdx = (sizeIdx + 1) % SIZES.length;
+		applySize();
+	});
+	applySize();
+
+	// 2. Build Aceternity Tracing Beam TOC
+	const headings = proseEl
+		? [...proseEl.querySelectorAll<HTMLHeadingElement>("h2, h3")]
+		: [];
+	const tocLinks: { heading: HTMLHeadingElement; link: HTMLAnchorElement }[] = [];
+
+	if (tocWrap && tocList) {
+		if (!headings.length) {
+			tocWrap.hidden = true;
+		} else {
+			headings.forEach((h, i) => {
+				if (!h.id) h.id = `sec-${i + 1}`;
+				const clone = h.cloneNode(true) as HTMLElement;
+				clone.querySelectorAll(".anchor, .anchor-icon").forEach((n) => n.remove());
+				const a = document.createElement("a");
+				a.href = `#${h.id}`;
+				a.textContent = (clone.textContent || "")
+					.replace(/^#+\s*/, "")
+					.replace(/#+$/g, "")
+					.trim();
+				if (h.tagName === "H3") a.className = "sub";
+				tocList.append(a);
+				tocLinks.push({ heading: h, link: a });
+			});
+		}
+	}
+
+	document.querySelector("#f-top-btn")?.addEventListener("click", () => {
+		window.scrollTo({ top: 0, behavior: "smooth" });
+	});
+
+	// 3. Scroll Tracing Beam + Active Heading + Reading Persistence
+	const slug = articleEl?.dataset.postSlug || "";
+	const postTitle = articleEl?.dataset.postTitle || "";
+
+	function updateReading() {
+		if (!proseEl) return;
+		const rect = proseEl.getBoundingClientRect();
+		const total = Math.max(1, proseEl.offsetHeight - window.innerHeight * 0.55);
+		const passed = Math.min(total, Math.max(0, window.innerHeight * 0.35 - rect.top));
+		const ratio = Math.min(1, Math.max(0, passed / total));
+		const pct = Math.round(ratio * 100);
+
+		if (tocList) tocList.style.setProperty("--beam-pct", `${pct}%`);
+		if (tocPct) tocPct.textContent = `${String(pct).padStart(2, "0")}%`;
+
+		let currentIdx = 0;
+		tocLinks.forEach((item, idx) => {
+			if (item.heading.getBoundingClientRect().top <= 140) currentIdx = idx;
+		});
+		tocLinks.forEach((item, idx) => {
+			if (idx === currentIdx) item.link.setAttribute("aria-current", "location");
+			else item.link.removeAttribute("aria-current");
+		});
+
+		try {
+			if (slug && postTitle) {
+				localStorage.setItem(
+					"statur-last-read",
+					JSON.stringify({ url: location.pathname, title: postTitle, pct }),
+				);
+			}
+			if (slug && pct >= 88) {
+				const raw = localStorage.getItem("statur-read-done");
+				const set = new Set<string>(raw ? JSON.parse(raw) : []);
+				set.add(slug);
+				localStorage.setItem("statur-read-done", JSON.stringify([...set]));
+			}
+		} catch {}
+	}
+
+	window.addEventListener("scroll", updateReading, { passive: true });
+	window.addEventListener("resize", updateReading, { passive: true });
+	updateReading();
+</script>

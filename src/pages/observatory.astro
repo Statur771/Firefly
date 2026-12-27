@@ -1,0 +1,447 @@
+---
+import FolioLayout from "@/layouts/FolioLayout.astro";
+import { getSortedPosts } from "@/utils/content-utils";
+import { getCategoryTint } from "@/utils/folio-meta";
+import { getPostUrlBySlug } from "@/utils/url-utils";
+
+const posts = (await getSortedPosts()).filter((p) => !p.data.password).slice(0, 3);
+
+interface StarNode {
+	id: string;
+	code: string;
+	label: string;
+	title: string;
+	summary: string;
+	route: string;
+	action?: "polarity";
+	tint: string;
+	coord: string;
+	pos3: [number, number, number];
+}
+
+const POSITIONS: [number, number, number][] = [
+	[-0.92, 0.42, 0.14],
+	[-0.1, 0.14, 0.16],
+	[-0.72, -0.44, 0.12],
+];
+
+const COORDS = [
+	"RA 05h 55m · DEC +07°",
+	"RA 11h 18m · DEC -04°",
+	"RA 17h 42m · DEC +21°",
+];
+
+const postStars: StarNode[] = posts.map((p, idx) => ({
+	id: `post-${idx + 1}`,
+	code: `STAR // ${["α-01", "β-02", "γ-03"][idx]}`,
+	label: `${["α-01", "β-02", "γ-03"][idx]} ${p.data.category || "航志"}`,
+	title: p.data.title,
+	summary: p.data.description || "进入文章正文，阅读完整记录与技术细节。",
+	route: getPostUrlBySlug(p.id),
+	tint: getCategoryTint(p.data.category, idx),
+	coord: COORDS[idx],
+	pos3: POSITIONS[idx],
+}));
+
+const stars: StarNode[] = [
+	...postStars,
+	{
+		id: "profile",
+		code: "STAR // δ-04",
+		label: "δ-04 观测员档案",
+		title: "Statur · 观测员名录与频段",
+		summary:
+			"Bilibili UID 693326930 · GitHub @Statur771。查看三支柱宣言、个人简介与站外坐标。",
+		route: "/about/",
+		tint: "#afa6bf",
+		coord: "RA 21h 08m · DEC +38°",
+		pos3: [0.34, -0.44, 0.1],
+	},
+	{
+		id: "polarity",
+		code: "STAR // ε-05",
+		label: "ε-05 极性灯塔",
+		title: "CleanRoom 极性反转（黑曜 ⇄ 档案石纸）",
+		summary:
+			"在深空黑曜实验室与暖调档案石纸两重世界之间瞬时切换，同时触发 WebGL2 流体色散脉冲。",
+		route: "ACTION // POLARITY",
+		action: "polarity",
+		tint: "#ddb788",
+		coord: "RA 00h 00m · DEC +90°",
+		pos3: [-0.34, 0.62, 0.08],
+	},
+];
+---
+<FolioLayout
+	title="星穹观测台"
+	description="CleanRoom 3D 交互式粒子星穹观测台：拖动鼠标搅动流体粒子场，点选星标跃迁至各篇航志与档案。"
+	scene="observatory"
+	tint="#b5c8bc"
+	fullStage
+>
+	<section class="f-obs-stage" aria-label="星穹观测台">
+		<div class="f-obs-head">
+			<span class="f-knockout">CLEANROOM // 3D OBSERVATORY</span>
+			<h1>星穹观测台</h1>
+			<p>
+				移动指针扰动 13,500 颗实时 WebGL2 粒子流体场。点选空间信标收集 5 枚观测印记，或用下方控制台直接跃迁。
+			</p>
+		</div>
+
+		<!-- 3D Projected Star Beacons -->
+		<div id="f-obs-pins" class="f-obs-pins" role="group" aria-label="星标信标">
+			{stars.map((star, idx) => (
+				<button
+					type="button"
+					class={`f-star-pin ${idx === 0 ? "is-active" : ""}`}
+					data-star-id={star.id}
+					data-cursor="LOCK  ★"
+				>
+					<i class="f-star-dot" style={`background: ${star.tint};`}></i>
+					<span>{star.label}</span>
+				</button>
+			))}
+		</div>
+
+		<!-- Right Telemetry Dossier Rail -->
+		<aside class="f-obs-rail f-chamfer-sm" aria-label="信标遥测详情">
+			<div class="f-obs-rail-top">
+				<span id="obs-code" class="f-mono" style="font-size: 11px; color: var(--f-amber);">
+					{stars[0].code}
+				</span>
+				<span id="obs-stamp-count" class="f-mono" style="font-size: 11px; color: var(--f-muted);">
+					STAMPS 1 / {stars.length}
+				</span>
+			</div>
+
+			<div id="obs-stamps" class="f-stamp-dots" aria-label="观测印记收集进度">
+				{stars.map((s, idx) => (
+					<span
+						class={`f-stamp-dot ${idx === 0 ? "is-stamped" : ""}`}
+						data-stamp-id={s.id}
+						title={s.label}
+					></span>
+				))}
+			</div>
+
+			<div>
+				<h2 id="obs-title" class="f-obs-title">{stars[0].title}</h2>
+				<p id="obs-summary" class="f-obs-summary">{stars[0].summary}</p>
+			</div>
+
+			<div class="f-obs-meta">
+				<div>
+					<span>COORDINATE</span>
+					<strong id="obs-coord">{stars[0].coord}</strong>
+				</div>
+				<div>
+					<span>SPECTRUM</span>
+					<strong id="obs-tint-val" style={`color: ${stars[0].tint};`}>
+						{stars[0].tint.toUpperCase()}
+					</strong>
+				</div>
+			</div>
+
+			<div class="f-obs-actions">
+				<a id="obs-warp" class="f-btn f-btn-solid" href={stars[0].route} data-cursor="WARP  ↗">
+					跃迁进入 ↗
+				</a>
+				<button id="obs-scan" type="button" class="f-btn" data-cursor="SCAN  ↻">
+					巡航扫描
+				</button>
+				<button id="obs-pulse" type="button" class="f-btn" data-cursor="PULSE">
+					流体脉冲
+				</button>
+			</div>
+		</aside>
+
+		<!-- Bottom Interactive Command Terminal -->
+		<form id="f-obs-form" class="f-obs-term" autocomplete="off">
+			<span style="color: var(--f-amber);">STATUR@OBS:~$</span>
+			<input
+				id="f-obs-cmd"
+				type="text"
+				placeholder="输入 help / scan / warp / polarity / blueprint"
+				aria-label="观测台命令行"
+			/>
+			<span id="f-obs-log" style="color: var(--f-muted); font-size: 11px;">
+				READY · {stars.length} BEACONS ONLINE
+			</span>
+		</form>
+	</section>
+</FolioLayout>
+
+<script is:inline id="f-obs-data" type="application/json" set:html={JSON.stringify(stars)} />
+
+<style>
+	.f-obs-rail-top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		padding-bottom: 10px;
+		border-bottom: 1px solid var(--f-line);
+	}
+	.f-stamp-dots {
+		display: grid;
+		grid-template-columns: repeat(5, 1fr);
+		gap: 6px;
+	}
+	.f-stamp-dot {
+		height: 4px;
+		background: var(--f-line-strong);
+		transition: background-color 260ms ease, box-shadow 260ms ease;
+	}
+	.f-stamp-dot.is-stamped {
+		background: var(--f-amber);
+		box-shadow: 0 0 8px color-mix(in srgb, var(--f-amber) 55%, transparent);
+	}
+	.f-obs-title {
+		margin: 0 0 8px;
+		font: 700 19px/1.4 var(--f-cn-serif);
+	}
+	.f-obs-summary {
+		margin: 0;
+		font: 13.5px/1.8 var(--f-sans);
+		color: var(--f-muted);
+	}
+	.f-obs-meta {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 10px;
+		padding: 12px 0;
+		border-top: 1px solid var(--f-line);
+		border-bottom: 1px solid var(--f-line);
+		font: 11px/1.5 var(--f-mono);
+	}
+	.f-obs-meta span {
+		display: block;
+		color: var(--f-muted);
+		font-size: 10px;
+	}
+	.f-obs-meta strong {
+		font-weight: 600;
+		color: var(--f-ink);
+	}
+	.f-obs-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	@media (max-width: 960px) {
+		.f-obs-pins {
+			position: static;
+			height: auto;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+			margin: 22px 0 0;
+			pointer-events: auto;
+		}
+		.f-star-pin {
+			position: static;
+			transform: none;
+		}
+		.f-star-pin:hover,
+		.f-star-pin.is-active {
+			transform: none;
+		}
+		.f-obs-rail {
+			margin: 18px 0 18px;
+		}
+	}
+</style>
+
+<script>
+	import { setGlobalTint, togglePolarity } from "@/scripts/folio-ui";
+
+	interface StarNode {
+		id: string;
+		code: string;
+		label: string;
+		title: string;
+		summary: string;
+		route: string;
+		action?: "polarity";
+		tint: string;
+		coord: string;
+		pos3: [number, number, number];
+	}
+
+	const raw = document.querySelector("#f-obs-data")?.textContent || "[]";
+	const stars = JSON.parse(raw) as StarNode[];
+	const pinEls = [...document.querySelectorAll<HTMLButtonElement>(".f-star-pin")];
+	const codeEl = document.querySelector<HTMLElement>("#obs-code");
+	const titleEl = document.querySelector<HTMLElement>("#obs-title");
+	const summaryEl = document.querySelector<HTMLElement>("#obs-summary");
+	const coordEl = document.querySelector<HTMLElement>("#obs-coord");
+	const tintEl = document.querySelector<HTMLElement>("#obs-tint-val");
+	const warpEl = document.querySelector<HTMLAnchorElement>("#obs-warp");
+	const stampCountEl = document.querySelector<HTMLElement>("#obs-stamp-count");
+	const logEl = document.querySelector<HTMLElement>("#f-obs-log");
+
+	let activeIndex = 0;
+	let stamps = new Set<string>([stars[0]?.id || ""]);
+	try {
+		const saved = localStorage.getItem("statur-obs-stamps");
+		if (saved) {
+			for (const id of JSON.parse(saved) as string[]) stamps.add(id);
+		}
+	} catch {}
+
+	function syncStamps() {
+		document.querySelectorAll<HTMLElement>("[data-stamp-id]").forEach((el) => {
+			const id = el.dataset.stampId || "";
+			el.classList.toggle("is-stamped", stamps.has(id));
+		});
+		if (stampCountEl) {
+			stampCountEl.textContent = `STAMPS ${stamps.size} / ${stars.length}`;
+		}
+		try {
+			localStorage.setItem("statur-obs-stamps", JSON.stringify([...stamps]));
+		} catch {}
+	}
+
+	function pulseFluid() {
+		window.__folioGL?.setFluid(2.6);
+		window.setTimeout(() => window.__folioGL?.setFluid(1.45), 900);
+	}
+
+	function selectStar(idx: number) {
+		const star = stars[idx];
+		if (!star) return;
+		activeIndex = idx;
+		stamps.add(star.id);
+		syncStamps();
+
+		pinEls.forEach((el, i) => el.classList.toggle("is-active", i === idx));
+		if (codeEl) codeEl.textContent = star.code;
+		if (titleEl) titleEl.textContent = star.title;
+		if (summaryEl) summaryEl.textContent = star.summary;
+		if (coordEl) coordEl.textContent = star.coord;
+		if (tintEl) {
+			tintEl.textContent = star.tint.toUpperCase();
+			tintEl.style.color = star.tint;
+		}
+		if (warpEl) {
+			warpEl.href = star.action === "polarity" ? "#polarity" : star.route;
+			warpEl.textContent =
+				star.action === "polarity" ? "切换黑曜 ⇄ 石纸" : "跃迁进入 ↗";
+		}
+
+		setGlobalTint(star.tint);
+		window.__folioGL?.setCam([
+			star.pos3[0] * 0.28 - 0.24,
+			star.pos3[1] * 0.22,
+			4.05,
+		]);
+		if (logEl) logEl.textContent = `LOCKED: ${star.label}`;
+	}
+
+	pinEls.forEach((btn, idx) => {
+		btn.addEventListener("click", () => {
+			selectStar(idx);
+			if (stars[idx]?.action === "polarity") {
+				togglePolarity();
+				pulseFluid();
+			}
+		});
+	});
+
+	warpEl?.addEventListener("click", (e) => {
+		const star = stars[activeIndex];
+		if (star?.action === "polarity") {
+			e.preventDefault();
+			togglePolarity();
+			pulseFluid();
+			if (logEl) logEl.textContent = "POLARITY INVERTED";
+		}
+	});
+
+	document.querySelector("#obs-pulse")?.addEventListener("click", () => {
+		pulseFluid();
+		if (logEl) logEl.textContent = "FLUID DISPERSION SURGE OK";
+	});
+
+	let scanTimer = 0;
+	document.querySelector("#obs-scan")?.addEventListener("click", () => {
+		clearInterval(scanTimer);
+		let step = 0;
+		selectStar(0);
+		scanTimer = window.setInterval(() => {
+			step++;
+			if (step >= stars.length) {
+				clearInterval(scanTimer);
+				if (logEl) logEl.textContent = `SCAN COMPLETE · ${stamps.size}/${stars.length} STAMPED`;
+				return;
+			}
+			selectStar(step);
+		}, 650);
+	});
+
+	// Interactive Terminal
+	const form = document.querySelector<HTMLFormElement>("#f-obs-form");
+	const input = document.querySelector<HTMLInputElement>("#f-obs-cmd");
+	form?.addEventListener("submit", (e) => {
+		e.preventDefault();
+		const cmd = (input?.value || "").trim().toLowerCase();
+		if (input) input.value = "";
+		if (!cmd) return;
+
+		if (cmd === "help") {
+			if (logEl) logEl.textContent = "CMDS: scan | warp | pulse | polarity | blueprint | home | archive | tags | about";
+		} else if (cmd === "scan") {
+			document.querySelector<HTMLButtonElement>("#obs-scan")?.click();
+		} else if (cmd === "pulse") {
+			pulseFluid();
+			if (logEl) logEl.textContent = "FLUID PULSE TRIGGERED";
+		} else if (cmd === "polarity" || cmd === "theme") {
+			togglePolarity();
+			pulseFluid();
+			if (logEl) logEl.textContent = "POLARITY SWITCHED";
+		} else if (cmd === "blueprint" || cmd === "grid") {
+			document.querySelector<HTMLButtonElement>("[data-blueprint-toggle]")?.click();
+			if (logEl) logEl.textContent = "BLUEPRINT GRID TOGGLED";
+		} else if (cmd === "boot") {
+			document.querySelector<HTMLButtonElement>("[data-boot-trigger]")?.click();
+		} else if (cmd === "warp") {
+			const s = stars[activeIndex];
+			if (s?.action === "polarity") togglePolarity();
+			else if (s?.route) location.href = s.route;
+		} else if (cmd === "home") {
+			location.href = "/";
+		} else if (cmd === "archive") {
+			location.href = "/archive/";
+		} else if (cmd === "tags" || cmd === "nebula") {
+			location.href = "/tags/";
+		} else if (cmd === "about") {
+			location.href = "/about/";
+		} else {
+			if (logEl) logEl.textContent = `UNKNOWN CMD "${cmd}" · TYPE help`;
+		}
+	});
+
+	// Live 3D Projection Loop for Desktop Star Beacons
+	function tickPins() {
+		if (window.innerWidth > 960 && window.__folioGL) {
+			const safeLeft = 96;
+			const safeRight = Math.max(320, window.innerWidth - 420);
+			const safeTop = 180;
+			const safeBottom = Math.max(300, window.innerHeight - 135);
+			stars.forEach((star, idx) => {
+				const el = pinEls[idx];
+				if (!el) return;
+				const [px, py] = window.__folioGL!.project3D(star.pos3);
+				const x = Math.min(safeRight, Math.max(safeLeft, px));
+				const y = Math.min(safeBottom, Math.max(safeTop, py));
+				el.style.left = `${x.toFixed(1)}px`;
+				el.style.top = `${y.toFixed(1)}px`;
+			});
+		}
+		requestAnimationFrame(tickPins);
+	}
+
+	syncStamps();
+	selectStar(0);
+	requestAnimationFrame(tickPins);
+</script>
