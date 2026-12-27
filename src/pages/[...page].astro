@@ -1,8 +1,8 @@
 ---
 import { coastCover } from "@/utils/coast-cover";
 import type { GetStaticPaths } from "astro";
-import Stage from "@/components/coast/Stage.astro";
-import Glyph from "@/components/coast/Glyph.astro";
+
+
 import PostMeta from "@/components/coast/PostMeta.astro";
 import { siteConfig } from "@/config";
 import CoastLayout from "@/layouts/CoastLayout.astro";
@@ -14,53 +14,27 @@ export const getStaticPaths = (async ({ paginate }) => {
 const { page } = Astro.props;
 ---
 <CoastLayout title={page.currentPage > 1 ? "文章 · 第 " + page.currentPage + " 页" : undefined}>
-	{page.currentPage === 1 && <Stage /> }
-	<section class="wrap feed" id="articles">
-		<div class="section-head">
-			<h2><small>✦</small>{page.currentPage === 1 ? "最新文章" : "更多文章"}</h2>
-			<div class="switch" role="group" aria-label="文章视图">
-				<button aria-label="卡片视图" title="卡片视图" aria-pressed="true" data-layout="grid"><Glyph name="grid" size={18}/></button>
-				<button aria-label="列表视图" title="列表视图" aria-pressed="false" data-layout="list"><Glyph name="list" size={19}/></button>
-			</div>
+	<section class="stream" id="articles">
+		<div class="welcome">
+			<h1>{page.currentPage === 1 ? "Statur 的博客" : "往期文章"}</h1>
+			<p>写点技术，聊聊设计，也记下生活里的小事。</p>
 		</div>
-		<div class="cards">
-			{page.data.map((entry,i) => (
-				<a href={getPostUrlBySlug(entry.id)} class="card">
-					<div class="cover"><b>{String(i+1).padStart(2,"0")}</b><template class="cover-image"><img decoding="async" src={coastCover(entry) || "/stars/01.webp"} alt="" width="1024" height="508" /></template><noscript><img src={coastCover(entry) || "/stars/01.webp"} alt="" width="1024" height="508" /></noscript></div>
-					<div class="copy">
-						<PostMeta entry={entry}/>
-						<h3>{entry.data.title} <span>↗</span></h3>
+		{page.data.map((entry,i) => (
+			<article class="story">
+				<a href={getPostUrlBySlug(entry.id)}>
+					{i===0 && coastCover(entry) && <div class="photo"><img fetchpriority="high" src={coastCover(entry)} alt="" /></div>}
+					<div class="summary">
+						<h2>{entry.data.title}</h2>
 						<p>{entry.data.description}</p>
+						<PostMeta entry={entry}/>
 					</div>
 				</a>
-			))}
-		</div>
-		<div class="more">
-			{page.url.prev && <a href={page.url.prev}>上一页</a>}
-			<a href="/archive/">全部文章 <Glyph name="right" size={17}/></a>
-			{page.url.next && <a href={page.url.next}>下一页</a>}
+			</article>
+		))}
+		<div class="pager">
+			{page.url.prev && <a href={page.url.prev}>← 上一页</a>}
+			<a href="/archive/">全部文章 →</a>
+			{page.url.next && <a href={page.url.next}>下一页 →</a>}
 		</div>
 	</section>
-	<script>
-		const covers = new IntersectionObserver((items, observer)=>{
-			for (const item of items) {
-				if (!item.isIntersecting) continue;
-				const template = item.target.querySelector<HTMLTemplateElement>(".cover-image");
-				if (template) template.replaceWith(template.content);
-				observer.unobserve(item.target);
-			}
-		}, {rootMargin:"28px"});
-		document.querySelectorAll(".cover").forEach(cover=>covers.observe(cover));
-		const choices = document.querySelectorAll<HTMLButtonElement>("[data-layout]");
-		function layout(mode: string) {
-			document.querySelector(".cards")?.classList.toggle("list", mode === "list");
-			for (const button of choices) button.setAttribute("aria-pressed", String(mode === button.dataset.layout));
-		}
-		try { layout(localStorage.getItem("statur-view") === "list" ? "list" : "grid"); } catch {}
-		for (const button of choices) button.onclick = () => {
-			const mode = button.dataset.layout!;
-			layout(mode);
-			try { localStorage.setItem("statur-view", mode); } catch {}
-		};
-	</script>
 </CoastLayout>

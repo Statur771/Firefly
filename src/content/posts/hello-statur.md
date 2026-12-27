@@ -3,7 +3,7 @@ title: 你好，世界！这里是 Statur
 published: 2026-12-26T14:31:50+08:00
 category: 技术笔记
 tags: [建站, Astro, Cloudflare]
-image: /stars/01.webp
+image: /coast/desk.webp
 description: 从一个域名到海边的小站，聊聊这篇文章是怎么出现在你眼前的。
 ---
 

@@ -3,7 +3,7 @@ title: 用 Markdown 写下第一篇笔记
 published: 2026-12-26T14:31:30+08:00
 category: 写作手记
 tags: [Markdown, 写作]
-image: /stars/03.webp
+image: /coast/journal.webp
 description: 从一行标题到一段代码，整理几种在博客里常用的排版方法。
 ---
 
