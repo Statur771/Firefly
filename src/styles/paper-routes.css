@@ -41,3 +41,14 @@ html.journal:has(.routes):not(.dark){--bg:#f5f3ec;--accent:#143fc6;--ink:#181c26
 .routes~.stream .summary p{margin:6px 0 10px;font-size:14px}
 @media(max-width:760px){.routes{display:block;margin:24px auto 32px}.route-title p{margin:12px 0;font-size:14px}.route-title h1{margin:12px 0 0}.route-title em{font-size:24px}.routes .control{bottom:0;right:0;font-size:11px}.routes .art{padding-bottom:26px;margin-top:8px}.routes .replay{bottom:0}}
 @media(prefers-reduced-motion:reduce){.routes *{animation:none!important;transition:none!important}.routes .astrolabe,.routes .drive,.routes .bearing{transform:none}.routes .motion{display:none}}
+
+#gate[open] .optic{touch-action:none;cursor:grab;user-select:none;border-radius:50%}
+#gate[open] .optic:active{cursor:grabbing}
+#gate .optic:focus-visible{outline:1px dashed #143fc666;outline-offset:-3px}
+#gate .optic *{pointer-events:none}
+#gate .step{font-size:clamp(15px,2.6vh,24px);letter-spacing:.1em}
+#gate .code{letter-spacing:.16em}
+#gate .bypass{border:1px solid #143fc670;color:#143fc6;padding:8px 12px}
+.routes .select-route{display:block;padding:0;margin-top:14px;font:13px var(--sprite);color:var(--muted);text-decoration:underline;text-underline-offset:4px}
+.route-title .picked{display:block;line-height:1.6}
+@media(max-height:560px){#gate .step{font-size:14px}}

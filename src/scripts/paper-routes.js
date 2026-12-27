@@ -63,13 +63,30 @@ function refreshDial() {
 	art.classList.toggle("paused", stop);
 	if (!stop) frame = requestAnimationFrame(tick);
 	motion.textContent = paused ? "▶ 播放" : "Ⅱ 暂停";
-	dial.disabled = reduce.matches;
+	dial.disabled = false;
 }
 motion.onclick = () => {
 	paused = !paused;
 	refreshDial();
 };
+const picks = [...document.querySelectorAll(".story a")];
+const picked = document.querySelector(".picked");
+let pick = 0;
+document.querySelector(".select-route").onclick = () => dial.click();
 dial.onclick = () => {
+	if (picks.length) {
+		pick = (pick + 1) % picks.length;
+		picked.href = picks[pick].href;
+		picked.textContent = picks[pick].querySelector("h2").textContent + "　→";
+		if (!reduce.matches)
+			picked.animate(
+				[
+					{ opacity: 0.25, transform: "translateY(6px)" },
+					{ opacity: 1, transform: "none" },
+				],
+				{ duration: 350 },
+			);
+	}
 	if (paused) {
 		paused = false;
 		refreshDial();
@@ -210,12 +227,54 @@ function makeIris() {
 	}
 	return plate;
 }
-function renderEye(ms, granted) {
+
+const knob = gate.querySelector(".optic");
+let bearing = 315,
+	goal = 45,
+	unlocked = 0,
+	dragId = null;
+const gap = () => Math.abs(((bearing - goal + 540) % 360) - 180);
+function adjust(value) {
+	if (unlocked || !gate.open) return;
+	bearing = (Math.round(value) + 360) % 360;
+	if (gap() <= 9) {
+		bearing = goal;
+		unlocked = performance.now();
+	}
+	knob.setAttribute("aria-valuenow", String(bearing));
+	knob.setAttribute("aria-valuetext", bearing + " 度，目标 " + goal + " 度");
+}
+function trackPointer(e) {
+	const box = knob.getBoundingClientRect();
+	const x = e.clientX - box.left - box.width / 2,
+		y = e.clientY - box.top - box.height / 2;
+	if (Math.hypot(x, y) < box.width * 0.13) return;
+	adjust((Math.atan2(x, -y) * 360) / tau);
+}
+knob.onpointerdown = (e) => {
+	if (!e.isPrimary || e.button !== 0) return;
+	knob.setPointerCapture(e.pointerId);
+	dragId = e.pointerId;
+	trackPointer(e);
+};
+knob.onpointermove = (e) => {
+	if (e.pointerId === dragId) trackPointer(e);
+};
+knob.onlostpointercapture = () => {
+	dragId = null;
+};
+gate.onkeydown = (e) => {
+	if (!["ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp"].includes(e.key))
+		return;
+	e.preventDefault();
+	adjust(bearing + (["ArrowLeft", "ArrowDown"].includes(e.key) ? -15 : 15));
+};
+function renderEye(ms, granted, since) {
 	const c = ctx,
 		t = ms / 1000,
 		show = ease(t / 0.58),
-		release = ease((t - 2.58) / 0.65),
-		pulse = ease((t - 2.58) / 0.18) - ease((t - 2.78) / 0.58);
+		release = ease(since / 650),
+		pulse = ease(since / 180) - ease((since - 200) / 580);
 	const accent = granted ? "#143fc6" : "#df451b";
 	c.setTransform(2, 0, 0, 2, 600, 600);
 	c.clearRect(-300, -300, 600, 600);
@@ -253,7 +312,13 @@ function renderEye(ms, granted) {
 		}
 		for (let j = 0; j < 4; j++) {
 			let a = (j * tau) / 4;
-			arc(r - 4, a, a + 0.39, i === 1 ? accent : "#143fc6", i === 1 ? 4 : 2);
+			arc(
+				r - 4,
+				a,
+				a + 0.39,
+				i === 1 ? "#143fc685" : "#143fc6",
+				i === 1 ? 4 : 2,
+			);
 		}
 		c.restore();
 	}
@@ -267,7 +332,7 @@ function renderEye(ms, granted) {
 		c.font = "11px monospace";
 		c.textAlign = "center";
 		c.fillText(String(i * 30).padStart(3, "0"), 0, -229);
-		if (i % 3 === 0) {
+		if (granted && i % 3 === 0) {
 			c.fillStyle = accent;
 			c.beginPath();
 			c.moveTo(0, -189);
@@ -275,6 +340,41 @@ function renderEye(ms, granted) {
 			c.lineTo(6, -201);
 			c.fill();
 		}
+		c.restore();
+	}
+	if (!granted) {
+		const rad = (angle) => (angle * tau) / 360 - Math.PI / 2;
+		const delta = ((goal - bearing + 540) % 360) - 180;
+		arc(
+			263,
+			rad(delta > 0 ? bearing : goal),
+			rad(delta > 0 ? goal : bearing),
+			"#143fc64d",
+			8,
+		);
+		arc(263, rad(goal - 9), rad(goal + 9), "#ef4c24", 21);
+		c.save();
+		c.rotate(rad(goal));
+		c.fillStyle = "#fff";
+		c.fillRect(253, -1.5, 20, 3);
+		c.restore();
+		c.save();
+		c.rotate(rad(bearing));
+		c.fillStyle = "#143fc6";
+		c.beginPath();
+		c.moveTo(190, 0);
+		c.lineTo(260, -14);
+		c.lineTo(260, 14);
+		c.fill();
+		c.beginPath();
+		c.arc(263, 0, 20, 0, tau);
+		c.fill();
+		c.strokeStyle = "#fff";
+		c.lineWidth = 3;
+		c.stroke();
+		c.fillStyle = "#fff";
+		c.fillRect(256, -6, 3, 12);
+		c.fillRect(264, -6, 3, 12);
 		c.restore();
 	}
 	const pupil = 45 + Math.sin(t * 5) * 4 + 22 * (1 - show) + release * 46;
@@ -306,6 +406,7 @@ function renderEye(ms, granted) {
 }
 function dismiss() {
 	cancelAnimationFrame(gateFrame);
+	dragId = null;
 	if (gate.open) gate.close();
 	gate.classList.remove("granted");
 	gate.style.maskImage = "";
@@ -316,11 +417,16 @@ function authorize() {
 	iris ||= makeIris();
 	if (art.classList.contains("plan")) toggle.click();
 	gate.showModal();
+	unlocked = 0;
+	goal = [45, 120, 225, 300][Math.floor(Math.random() * 4)];
+	adjust(goal - 90);
 	const start = performance.now();
-	let previous = -1;
+	let previous = -1,
+		lastDraw = -100;
 	function advance(now) {
 		const ms = Math.max(0, now - start),
-			phase = ms < 610 ? 0 : ms < 1660 ? 1 : ms < 2580 ? 2 : 3,
+			since = unlocked ? Math.max(0, now - unlocked) : 0,
+			phase = unlocked ? 3 : ms < 320 ? 0 : ms < 650 ? 1 : 2,
 			ok = phase === 3;
 		if (phase !== previous) {
 			previous = phase;
@@ -328,13 +434,13 @@ function authorize() {
 			step.textContent = [
 				"建立连接",
 				"识别访问者",
-				"核验访问权限",
+				"拖动蓝色指针，对准橙色标记",
 				"访客权限已确认",
 			][phase];
 			gate.querySelector(".code").textContent = [
 				"INITIALIZING",
 				"VISITOR IDENTIFICATION",
-				"VERIFYING ACCESS",
+				"ALIGN  /  ←  →",
 				"ACCESS GRANTED",
 			][phase];
 			target.style.inset = ["9%", "21%", "31%", "37%"][phase];
@@ -343,13 +449,15 @@ function authorize() {
 					(el.className = i < phase ? "done" : i === phase ? "active" : ""),
 			);
 		}
-		const progress = unit(ms / 2580);
-		counter.textContent = ok
-			? "READ ONLY"
-			: String(Math.floor(progress * 100)).padStart(3, "0") + " %";
+		if (now - lastDraw < 32) {
+			gateFrame = requestAnimationFrame(advance);
+			return;
+		}
+		const progress = 1 - gap() / 180;
+		counter.textContent = ok ? "READ ONLY" : bearing + "°  /  " + goal + "°";
 		gate.querySelector(".trackbar").style.setProperty("--progress", progress);
-		sweep.style.opacity = phase === 1 || phase === 2 ? "1" : "0";
-		sweep.style.top = 50 - 26 * Math.cos(((ms - 610) / 1970) * tau) + "%";
+		sweep.style.opacity = phase === 1 ? "1" : "0";
+		sweep.style.top = 50 - 26 * Math.cos(((ms - 320) / 330) * Math.PI) + "%";
 		for (let i = 0; i < 32; i++)
 			wave.children[i].style.height =
 				(ok
@@ -357,9 +465,10 @@ function authorize() {
 					: 3 +
 						Math.abs(Math.sin(ms * 0.008 + i * 0.42) * Math.cos(i * 0.3)) *
 							22) + "px";
-		renderEye(ms, ok);
-		if (ms > 3340) {
-			const r = unit((ms - 3340) / 620) ** 2 * 80;
+		renderEye(ms, ok, since);
+		lastDraw = now;
+		if (since > 680) {
+			const r = unit((since - 680) / 520) ** 2 * 80;
 			gate.style.maskImage =
 				"radial-gradient(circle at 50% 43%,transparent " +
 				r +
@@ -367,7 +476,7 @@ function authorize() {
 				(r + 1) +
 				"vmax)";
 		}
-		if (ms >= 3960) {
+		if (since >= 1200) {
 			dismiss();
 			playIntro();
 			return;
@@ -385,7 +494,7 @@ reduce.addEventListener("change", dismiss);
 introButton.onclick = () => (sequence.length ? finishIntro() : authorize());
 let seen = false;
 try {
-	const key = "statur-access-v3:" + location.pathname;
+	const key = "statur-access-v4:" + location.pathname;
 	seen = sessionStorage.getItem(key) === "1";
 	if (!reduce.matches) sessionStorage.setItem(key, "1");
 } catch {}

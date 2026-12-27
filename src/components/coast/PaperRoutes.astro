@@ -6,14 +6,14 @@ const { first } = Astro.props;
 ---
 <dialog id="gate" aria-label="Statur 访客权限核验开场动画">
 <div class="terminal">
-<div class="syshead"><div><svg width="34" height="30" viewBox="0 0 34 30" fill="currentColor"><path d="M1 21 15 2V16ZM18 2 33 11 18 16ZM5 22 29 15 16 29Z"/></svg>STATUR <small>/　ARCHIVE SYSTEM</small></div><button autofocus class="bypass">跳过启动　↗</button></div>
-<div class="optic">
+<div class="syshead"><div><svg width="34" height="30" viewBox="0 0 34 30" fill="currentColor"><path d="M1 21 15 2V16ZM18 2 33 11 18 16ZM5 22 29 15 16 29Z"/></svg>STATUR <small>/　ARCHIVE SYSTEM</small></div><button class="bypass">直接进入　↗</button></div>
+<div class="optic" autofocus tabindex="0" role="slider" aria-label="转动蓝色指针，对准橙色标记，可按左右方向键" aria-valuemin="0" aria-valuemax="359" aria-valuenow="315">
 <canvas width="1200" height="1200" aria-hidden="true"></canvas>
 <div class="target"><i></i><i></i><i></i><i></i></div>
 <div class="sweep"></div>
 </div>
 <div class="sysleft"><span>01　/　SUBJECT</span><strong>VISITOR</strong><div class="pulse"></div><span>ID　·　V–0001</span></div>
-<div class="sysright"><span>02　/　CLEARANCE</span><div>建立连接</div><div>识别访客</div><div>核验权限</div></div>
+<div class="sysright"><span>02　/　CLEARANCE</span><div>建立连接</div><div>识别访客</div><div>校准角度</div></div>
 <div class="result"><div class="code"></div><div class="step"></div><div class="trackbar"></div></div>
 <div class="sysfoot"><span>+　STATUR.TOP</span><span class="counter"></span><span>NODE　/　01　+</span></div>
 </div></dialog>
@@ -22,10 +22,11 @@ const { first } = Astro.props;
   <small>STATUR　/　VOL. 01</small>
   <h1>纸上航线</h1><em lang="en">Paper Routes</em>
   <p>从一张白纸出发，沿着几道折痕，<br/>飞过代码、海岸和字里行间。</p>
-  <a href={first}>读第一篇　→</a>
+  <a class="picked" href={first} aria-live="polite">读第一篇　→</a>
+  <button class="select-route">转动星盘选文章 ↻</button>
  </div>
  <div class="art">
-  <button class="dial" aria-label="转动星盘" set:html={diagram}></button>
+  <button class="dial" aria-label="转动星盘选文章" set:html={diagram}></button>
   <button class="replay">↻ 重播开场</button>
   <div class="control"><button class="motion">Ⅱ 暂停</button><button id="toggle" aria-pressed="false">显示构造线</button></div>
  </div>
