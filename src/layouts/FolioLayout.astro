@@ -412,15 +412,6 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 				<div class="f-boot-progress-track" aria-hidden="true">
 					<div id="boot-prog" class="f-boot-progress-fill"></div>
 				</div>
-
-				<div class="f-boot-actions">
-					<button id="boot-auto" type="button" class="f-btn f-btn-solid" data-cursor="SCAN  ◉">
-						一键快速核验 ◉
-					</button>
-					<button id="boot-skip" type="button" class="f-btn" data-cursor="SKIP">
-						直接进入 [ESC]
-					</button>
-				</div>
 			</div>
 
 			<div class="f-boot-hud-bottom f-mono" aria-hidden="true">

@@ -2317,14 +2317,6 @@ html[data-boot="active"] #folio-boot {
 	background: linear-gradient(90deg, var(--f-sky), var(--f-amber));
 }
 
-.f-boot-actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: center;
-	gap: 10px;
-}
-
 @media (max-width: 640px) {
 	.f-boot-pad {
 		width: 196px;

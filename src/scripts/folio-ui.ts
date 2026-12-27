@@ -357,7 +357,7 @@ function stopBootHold() {
 			bootEl.classList.add("is-warn");
 			if (bootStepEl) bootStepEl.textContent = "SIGNAL INTERRUPTED // RETRY";
 			if (bootHintEl) {
-				bootHintEl.textContent = "核验中断：请按住星盘不松开至 100%，或点下方「一键快速核验」";
+				bootHintEl.textContent = "核验中断：请保持按住星盘（或按住 SPACE）直至 100%";
 			}
 			bootTone(210, 0.09, 0.024);
 		}
@@ -403,19 +403,17 @@ bootPad?.addEventListener("contextmenu", (e) => e.preventDefault());
 window.addEventListener("pointerup", stopBootHold);
 window.addEventListener("pointercancel", stopBootHold);
 
-document.querySelector("#boot-auto")?.addEventListener("click", () => {
+function startBootAuto() {
 	if (!isBootOpen() || bootVerified || !bootEl) return;
 	bootAuto = true;
 	bootEl.classList.remove("is-warn");
 	bootEl.classList.add("is-holding");
-	if (bootHintEl) bootHintEl.textContent = "已启动快速自动核验序列…";
+	if (bootHintEl) bootHintEl.textContent = "正在自动核验轨道签名…";
 	if (!bootRaf) {
 		bootLastTime = performance.now();
 		bootRaf = requestAnimationFrame(tickBoot);
 	}
-});
-
-document.querySelector("#boot-skip")?.addEventListener("click", () => closeBoot(false));
+}
 
 document.querySelectorAll("[data-boot-trigger]").forEach((btn) => {
 	btn.addEventListener("click", playBoot);
@@ -427,7 +425,7 @@ window.addEventListener("keydown", (e) => {
 		if (e.key === "Enter") {
 			e.preventDefault();
 			bootCallsign?.blur();
-			document.querySelector<HTMLButtonElement>("#boot-auto")?.click();
+			startBootAuto();
 		}
 		return;
 	}
