@@ -1,4 +1,6 @@
 ---
+import MeridianPlate from "@/components/MeridianPlate.astro";
+import "@/styles/verification.css";
 import EclipseSwitch from "@/components/EclipseSwitch.astro";
 import { ClientRouter } from "astro:transitions";
 import { profileConfig, siteConfig } from "@/config";
@@ -294,15 +296,25 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 			<div class="f-boot-shutter f-boot-shutter-bottom" aria-hidden="true"></div>
 			<div class="f-boot-seam" aria-hidden="true"></div>
 
-			<div class="f-boot-hud-top f-mono" aria-hidden="true">
-				<span>+ PROTOCOL // STATUR-ID-09</span>
-				<span id="boot-hash">SIG: 7F2A-9C04-E1B8</span>
+			<div class="f-boot-hud-top f-mono">
+				<span class="gate-brand"><b>✦</b> STATUR</span>
+				<button type="button" class="gate-skip" id="boot-skip">直接进入　↗</button>
+			</div>
+			<div class="gate-wing gate-source" aria-hidden="true">
+				01　/　IDENTITY
+				<strong>VISITOR</strong>
+				<div class="gate-trace">{Array.from({length:36},(_,i)=><i style={"--amp:"+(5+25*Math.abs(Math.cos(i*.31)*Math.sin(i*.79)))+"px;--delay:"+(-i*43)+"ms"}/>)}</div>
+				ORBITAL LINK
+			</div>
+			<div class="gate-wing gate-access" aria-hidden="true">
+				02　/　CLEARANCE
+				<span>读取访客代号</span><span>同步星盘</span><span>开启档案</span>
 			</div>
 
 			<div class="f-boot-core">
 				<div class="f-boot-badge-row f-mono">
 					<span id="boot-status-dot" class="f-boot-dot"></span>
-					<span id="boot-step">IDENTITY VERIFICATION REQUIRED</span>
+					<span id="boot-step">STANDBY　//　01</span>
 				</div>
 
 				<!-- Interactive Press-and-Hold Meridian S Biometric Pad -->
@@ -313,6 +325,7 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 					aria-label="按住完成身份核验"
 					data-cursor="HOLD  ◉"
 				>
+					<MeridianPlate />
 					<span class="f-boot-corners" aria-hidden="true">
 						<i></i><i></i><i></i><i></i>
 					</span>
@@ -385,9 +398,9 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 				</button>
 
 				<div class="f-boot-copy">
-					<div id="boot-main" class="f-boot-title f-mono">HOLD TO VERIFY</div>
+					<div id="boot-main" class="f-boot-title f-mono" role="status">按住星盘进入</div>
 					<div id="boot-hint" class="f-boot-hint">
-						按住中央星盘印记（或按住 <kbd>SPACE</kbd> 键）完成身份核验
+						长按约 1 秒，或按住空格键
 					</div>
 					<div id="boot-bar" class="f-boot-stamp">
 						<span id="boot-stamp-text" class="f-knockout">ID CONFIRMED : OBSERVER // ACCESS GRANTED</span>
@@ -396,7 +409,7 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 
 				<!-- Optional Editable Visitor Callsign -->
 				<label class="f-boot-callsign f-mono">
-					<span>CALLSIGN //</span>
+					<span>访客代号　✎</span>
 					<input
 						id="boot-callsign"
 						type="text"
@@ -414,8 +427,8 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 			</div>
 
 			<div class="f-boot-hud-bottom f-mono" aria-hidden="true">
-				<span>STATUR.TOP // ARCHIVE GATEWAY</span>
-				<span>CLEARANCE : VISITOR +</span>
+				<span>STATUR.TOP　/　ID–09</span>
+				<span id="boot-hash">SIG: 7F2A-9C04-E1B8</span>
 			</div>
 		</div>
 

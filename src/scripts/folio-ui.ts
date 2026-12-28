@@ -172,6 +172,25 @@ const bootStampText = document.querySelector<HTMLElement>("#boot-stamp-text");
 const bootCallsign = document.querySelector<HTMLInputElement>("#boot-callsign");
 const hudIdEl = document.querySelector<HTMLElement>("#f-hud-id");
 
+const bootStages = bootEl?.querySelectorAll(".gate-access span");
+const bootSkip = document.getElementById("boot-skip");
+let bootPauseUntil = 0;
+let bootReturn: HTMLElement | null = null;
+const bootBackground = new Set<HTMLElement>();
+function isolateBoot(active: boolean) {
+	if(active && bootEl){
+		bootReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		for (const el of document.querySelectorAll<HTMLElement>("body > header, body > main, body > footer, #f-mobile-drawer")) {
+			if(!el.inert){ el.inert=true;bootBackground.add(el); }
+		}
+		bootPad?.focus({preventScroll:true});
+	} else {
+		for(const el of bootBackground)el.inert=false;
+		bootBackground.clear();
+		bootReturn?.focus({preventScroll:true});
+		bootReturn=null;
+	}
+}
 const RING_CIRC = 465;
 let bootProgress = 0;
 let bootHolding = false;
@@ -246,27 +265,29 @@ function isBootOpen(): boolean {
 
 function renderBootVisuals() {
 	const p = Math.min(1, Math.max(0, bootProgress));
-	const pct = Math.round(p * 100);
+	const pct = Math.floor(p * 100);
 	if (bootRing) {
 		bootRing.style.strokeDashoffset = String(RING_CIRC * (1 - p));
 	}
 	if (bootPctEl) bootPctEl.textContent = `${String(pct).padStart(2, "0")}%`;
 	if (bootProgEl) bootProgEl.style.width = `${pct}%`;
 
+	bootEl?.style.setProperty("--charge",String(p));
+	const stage = bootVerified ? 3 : p<.34 ? 0 : p<.74 ? 1 : 2;
+	bootStages?.forEach((el,i)=>{
+		el.classList.toggle("complete",i<stage);
+		el.classList.toggle("current",i===stage);
+	});
 	if (bootVerified) return;
-
-	if (p <= 0.01) {
-		if (bootStepEl) bootStepEl.textContent = "IDENTITY VERIFICATION REQUIRED";
-		if (bootMainEl) bootMainEl.textContent = "HOLD TO VERIFY";
-	} else if (p < 0.4) {
-		if (bootStepEl) bootStepEl.textContent = "READING ORBITAL SIGNATURE...";
-		if (bootMainEl) bootMainEl.textContent = "SCANNING BIOMETRICS";
-	} else if (p < 0.8) {
-		if (bootStepEl) bootStepEl.textContent = "SYNCHRONIZING ARCHIVE KEY...";
-		if (bootMainEl) bootMainEl.textContent = "VERIFYING CLEARANCE";
-	} else {
-		if (bootStepEl) bootStepEl.textContent = "CLEARANCE MATCHED // LOCKING";
-		if (bootMainEl) bootMainEl.textContent = "AUTHORIZING ACCESS";
+	const waiting = !bootHolding && !bootAuto;
+	const title = waiting ? (p>0 ? "继续按住星盘" : "按住星盘进入") : ["读取访客代号","同步星盘","开启档案"][stage];
+	const detail = waiting ? (p>0 ? "PAUSED" : "STANDBY") : ["IDENTIFYING","ALIGNING","AUTHORIZING"][stage];
+	if(bootMainEl && bootMainEl.textContent!==title) bootMainEl.textContent=title;
+	const label=detail+"　//　0"+(stage+1);
+	if(bootStepEl && bootStepEl.textContent!==label)bootStepEl.textContent=label;
+	if(waiting && p===0 && bootHintEl){
+		bootEl?.classList.remove("is-warn");
+		bootHintEl.textContent="长按约 1 秒，或按住空格键";
 	}
 
 	const step = Math.floor(p * 8);
@@ -285,6 +306,7 @@ function clearBootTimers() {
 }
 
 function closeBoot(immediate = false) {
+	if(bootEl?.classList.contains("is-opening"))return;
 	clearBootTimers();
 	bootHolding = false;
 	bootAuto = false;
@@ -294,11 +316,13 @@ function closeBoot(immediate = false) {
 	syncCallsignHud();
 	if (!bootEl) {
 		delete root.dataset.boot;
+		isolateBoot(false);
 		return;
 	}
 	if (immediate || reduce.matches) {
 		bootEl.classList.remove("is-holding", "is-verified", "is-warn", "is-opening");
 		delete root.dataset.boot;
+		isolateBoot(false);
 		return;
 	}
 	bootEl.classList.add("is-opening");
@@ -317,6 +341,7 @@ function closeBoot(immediate = false) {
 			window.__folioGL?.setFluid(baseFluid);
 			bootEl.classList.remove("is-holding", "is-verified", "is-warn", "is-opening");
 			delete root.dataset.boot;
+		isolateBoot(false);
 		}, 680),
 	);
 }
@@ -333,9 +358,9 @@ function completeVerification() {
 	syncCallsignHud();
 	bootEl.classList.remove("is-holding", "is-warn");
 	bootEl.classList.add("is-verified");
-	if (bootStepEl) bootStepEl.textContent = "CLEARANCE AUTHORIZED // CHANNEL OPEN";
-	if (bootMainEl) bootMainEl.textContent = "ACCESS GRANTED";
-	if (bootHintEl) bootHintEl.textContent = `欢迎进入档案通道，${id}`;
+	if (bootStepEl) bootStepEl.textContent = "ACCESS GRANTED";
+	if (bootMainEl) bootMainEl.textContent = "核验通过";
+	if (bootHintEl) bootHintEl.textContent = `欢迎，${id}`;
 	if (bootStampText) bootStampText.textContent = `ID CONFIRMED : ${id} // WELCOME`;
 	if (bootHashEl) bootHashEl.textContent = "SIG: VERIFIED-OK-2026";
 
@@ -347,13 +372,13 @@ function completeVerification() {
 
 function tickBoot(now: number) {
 	bootRaf = 0;
-	const dt = Math.min(0.05, Math.max(0.001, (now - bootLastTime) / 1000));
-	bootLastTime = now;
+	const dt = Math.max(0, (now - bootLastTime) / 1000);
+	bootLastTime = Math.max(bootLastTime, now);
 
 	if (bootVerified) return;
 
 	if (bootHolding || bootAuto) {
-		const speed = bootAuto ? 1.05 : 1.18;
+		const speed = bootAuto ? 1.05 : 1;
 		bootProgress = Math.min(1, bootProgress + dt * speed);
 		renderBootVisuals();
 		if (bootProgress >= 1) {
@@ -362,18 +387,19 @@ function tickBoot(now: number) {
 		}
 		bootRaf = requestAnimationFrame(tickBoot);
 	} else if (bootProgress > 0) {
-		bootProgress = Math.max(0, bootProgress - dt * 1.65);
+		if (now >= bootPauseUntil) bootProgress = Math.max(0, bootProgress - dt * 1.25);
 		renderBootVisuals();
 		if (bootProgress > 0) bootRaf = requestAnimationFrame(tickBoot);
 	}
 }
 
 function startBootHold() {
-	if (!isBootOpen() || bootVerified || !bootEl) return;
+	if (!isBootOpen() || bootVerified || !bootEl || bootEl.classList.contains("is-opening")) return;
+	bootLastTime = performance.now();
 	bootHolding = true;
 	bootEl.classList.remove("is-warn");
 	bootEl.classList.add("is-holding");
-	if (bootHintEl) bootHintEl.textContent = "正在核验轨道签名，请保持按住直至 100%…";
+	if (bootHintEl) bootHintEl.textContent = "保持按住，直到光环闭合";
 	if (!bootRaf) {
 		bootLastTime = performance.now();
 		bootRaf = requestAnimationFrame(tickBoot);
@@ -382,14 +408,18 @@ function startBootHold() {
 
 function stopBootHold() {
 	if (!bootHolding || bootVerified || !bootEl) return;
+	bootProgress=Math.min(1,bootProgress+Math.max(0,performance.now()-bootLastTime)/1000);
+	if(bootProgress===1){completeVerification();return;}
 	bootHolding = false;
 	if (!bootAuto) {
 		bootEl.classList.remove("is-holding");
-		if (bootProgress > 0.06 && bootProgress < 1) {
+		bootPauseUntil = performance.now()+650;
+	if(bootProgress===0) renderBootVisuals();
+		if (bootProgress > 0 && bootProgress < 1) {
 			bootEl.classList.add("is-warn");
-			if (bootStepEl) bootStepEl.textContent = "SIGNAL INTERRUPTED // RETRY";
+			renderBootVisuals();
 			if (bootHintEl) {
-				bootHintEl.textContent = "核验中断：请保持按住星盘（或按住 SPACE）直至 100%";
+				bootHintEl.textContent = "再次按住即可继续，或点右上角直接进入";
 			}
 			bootTone(210, 0.09, 0.024);
 		}
@@ -411,10 +441,8 @@ function playBoot() {
 	bootLastTickStep = -1;
 	bootEl.classList.remove("is-holding", "is-verified", "is-warn", "is-opening");
 	root.dataset.boot = "active";
-	if (bootHintEl) {
-		bootHintEl.innerHTML =
-			"按住中央星盘印记（或按住 <kbd>SPACE</kbd> 键）完成身份核验";
-	}
+	isolateBoot(true);
+
 	renderBootVisuals();
 }
 
@@ -427,7 +455,14 @@ bootEl?.addEventListener(
 	{ passive: true },
 );
 
+bootSkip?.addEventListener("click",()=>closeBoot(false));
+bootPad?.addEventListener("click",(e)=>{if(e.detail===0 && !bootHolding)startBootAuto()});
+window.addEventListener("blur",stopBootHold);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopBootHold()});
 bootPad?.addEventListener("pointerdown", (e) => {
+	if(!e.isPrimary || e.button!==0)return;
+	bootPad.setPointerCapture(e.pointerId);
+	bootPad.focus({preventScroll:true});
 	e.preventDefault();
 	startBootHold();
 });
@@ -440,7 +475,7 @@ function startBootAuto() {
 	bootAuto = true;
 	bootEl.classList.remove("is-warn");
 	bootEl.classList.add("is-holding");
-	if (bootHintEl) bootHintEl.textContent = "正在自动核验轨道签名…";
+	if (bootHintEl) bootHintEl.textContent = "正在同步，请稍候…";
 	if (!bootRaf) {
 		bootLastTime = performance.now();
 		bootRaf = requestAnimationFrame(tickBoot);
@@ -454,13 +489,14 @@ document.querySelectorAll("[data-boot-trigger]").forEach((btn) => {
 window.addEventListener("keydown", (e) => {
 	if (!isBootOpen() || bootVerified) return;
 	if ((e.target as Element)?.closest("input,textarea")) {
-		if (e.key === "Enter") {
+		if (e.key === "Enter" && !e.isComposing) {
 			e.preventDefault();
 			bootCallsign?.blur();
 			startBootAuto();
 		}
 		return;
 	}
+	if((e.target as Element)?.closest("button:not(#boot-pad)"))return;
 	if (e.code === "Space" && !e.repeat) {
 		e.preventDefault();
 		startBootHold();
@@ -471,7 +507,7 @@ window.addEventListener("keyup", (e) => {
 	if (e.code === "Space") stopBootHold();
 });
 
-if (isBootOpen()) renderBootVisuals();
+if (isBootOpen()) {isolateBoot(true); renderBootVisuals();}
 
 // 6. Global Ctrl+K / "/" Command Palette (Deferred Focus — Zero Leaked "/")
 const cmdDialog = document.querySelector<HTMLDialogElement>("#folio-cmd");
@@ -553,6 +589,7 @@ document.addEventListener(
 		const typing = !!(e.target as Element)?.closest(
 			"input,textarea,[contenteditable]",
 		);
+		if (isBootOpen() && e.key !== "Escape") return;
 		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
 			e.preventDefault();
 			e.stopPropagation();

@@ -1,0 +1,86 @@
+/* Meridian access screen. All overrides stop at the launch overlay. */
+#folio-boot {
+ --lens:clamp(174px,min(37svh,64vw),350px);
+ --charge:0;
+ --gate-tone:var(--f-amber);
+}
+#folio-boot.is-verified { --gate-tone:var(--f-mint) }
+#folio-boot .f-boot-shutter {
+ background-image:
+  linear-gradient(var(--f-faint) 1px,transparent 1px),
+  linear-gradient(90deg,var(--f-faint) 1px,transparent 1px);
+ background-size:58px 58px;
+ background-position:center;
+}
+#folio-boot::before {
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse 45% 64% at 50% 42%,color-mix(in srgb,var(--gate-tone) 12%,transparent),transparent 78%),
+ radial-gradient(ellipse at center,transparent 35%,var(--f-bg) 87%);
+ transition:opacity .28s;z-index:1;
+}
+#folio-boot.is-opening::before{opacity:0}
+#folio-boot .f-boot-seam{z-index:2;opacity:.16}
+#folio-boot .f-boot-core{gap:clamp(10px,2svh,20px);max-width:560px}
+#folio-boot .f-boot-pad{width:var(--lens);height:var(--lens);isolation:isolate}
+#folio-boot .f-boot-pad svg{width:100%;height:100%;pointer-events:none}
+#folio-boot .meridian-plate{position:absolute;inset:0;z-index:-1}
+#folio-boot .gate-scale,#folio-boot .gate-filaments{transform-origin:110px 110px}
+#folio-boot .gate-scale{transform:rotate(calc(var(--charge)*135deg))}
+#folio-boot .gate-filaments{animation:gate-wave 45s linear infinite;opacity:calc(.32 + .58 * var(--charge))}
+@keyframes gate-wave{to{transform:rotate(-360deg)}}
+#folio-boot .f-boot-emblem{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--gate-tone) 40%,transparent))}
+#folio-boot .f-boot-corners{inset:0}
+#folio-boot.is-holding .f-boot-corners{inset:9%}
+#folio-boot .f-boot-laser{z-index:2;left:13%;right:13%;height:1px}
+#folio-boot.is-holding .f-boot-laser{animation:none;transform:translateY(calc((var(--charge) - .5)*var(--lens)*.62))}
+#folio-boot #boot-ring{stroke:var(--gate-tone);filter:drop-shadow(0 0 3px var(--gate-tone))}
+#folio-boot .f-boot-pct{bottom:5%;font-size:12px;color:var(--gate-tone);font-variant-numeric:tabular-nums}
+#folio-boot .f-boot-badge-row{font-size:11px;letter-spacing:.19em}
+#folio-boot .f-boot-title{font:600 clamp(22px,3.5svh,34px)/1.35 var(--f-cn-serif);letter-spacing:.13em;padding-left:.13em}
+#folio-boot .f-boot-hint{font:13px/1.6 var(--f-sans);min-height:21px}
+#folio-boot .f-boot-stamp{display:none}
+#folio-boot .f-boot-callsign{border:0;border-bottom:1px solid var(--f-line-strong);background:none;padding:8px 4px;gap:15px}
+#folio-boot .f-boot-callsign:focus-within{border-color:var(--gate-tone)}
+#folio-boot .f-boot-callsign input{width:148px;letter-spacing:.06em}
+#folio-boot .f-boot-progress-track{height:4px;width:min(270px,80vw);mask-image:repeating-linear-gradient(to right,black 0 4px,transparent 4px 7px)}
+#folio-boot .f-boot-progress-fill{background:var(--gate-tone)}
+#folio-boot .f-boot-hud-top{border-bottom:1px solid var(--f-line);padding-bottom:14px}
+#folio-boot .gate-brand{font:bold 15px var(--f-sans);letter-spacing:.16em;color:var(--f-ink)}
+#folio-boot .gate-brand b{color:var(--f-amber)}
+#folio-boot .gate-skip{pointer-events:auto;font:13px var(--f-sans);padding:8px;color:var(--f-body)}
+#folio-boot .gate-skip:hover{color:var(--f-amber)}
+#folio-boot .f-boot-hud-bottom{border-top:1px solid var(--f-line);padding-top:16px}
+#folio-boot .gate-wing{position:absolute;top:calc(50% - 65px);transform:translateY(-50%);text-align:left;font:11px/2.4 var(--f-mono);letter-spacing:.12em;color:var(--f-muted);width:160px;z-index:2;pointer-events:none;transition:opacity .2s}
+#folio-boot .gate-source{left:9%}
+#folio-boot .gate-access{right:8%}
+#folio-boot .gate-source strong{display:block;font:normal 23px var(--f-serif);letter-spacing:.09em;color:var(--f-ink);margin:10px 0}
+#folio-boot .gate-trace{display:flex;gap:2px;height:32px;align-items:center;margin:8px 0}
+#folio-boot .gate-trace i{width:2px;height:var(--amp);background:var(--gate-tone);transform:scaleY(.38);opacity:.65}
+#folio-boot.is-holding .gate-trace i{animation:gate-signal .36s var(--delay) infinite alternate}
+@keyframes gate-signal{to{transform:scaleY(1.15);opacity:1}}
+#folio-boot .gate-access span{display:block;font:13px/2.5 var(--f-sans);letter-spacing:.1em}
+#folio-boot .gate-access span::before{content:"◇";margin-right:12px}
+#folio-boot .gate-access .current{color:var(--gate-tone)}
+#folio-boot .gate-access .complete{color:var(--f-ink)}
+#folio-boot .gate-access .complete::before{content:"◆";color:var(--f-mint)}
+#folio-boot.is-opening .gate-wing{opacity:0}
+@media(max-width:940px){#folio-boot .gate-wing{display:none}}
+@media(max-width:620px){
+ #folio-boot{padding:12px;--lens:min(65vw,34svh)}
+ #folio-boot .f-boot-hud-top{top:12px}
+ #folio-boot .f-boot-hud-bottom{bottom:14px;font-size:9px;letter-spacing:.02em}
+ #folio-boot .f-boot-hint{font-size:12px}
+ #folio-boot .f-boot-badge-row{font-size:10px}
+ #folio-boot .f-boot-callsign input{font-size:16px;width:155px}
+ #folio-boot .f-boot-core{gap:19px}
+}
+@media(max-height:625px){
+ #folio-boot{--lens:min(39svh,48vw);padding:5px}
+ #folio-boot .f-boot-hud-bottom,#folio-boot .gate-wing,#folio-boot .f-boot-progress-track{display:none}
+ #folio-boot .f-boot-core{gap:7px}
+ #folio-boot .f-boot-hud-top{top:4px;border:none;padding:0}
+ #folio-boot .f-boot-title{font-size:19px}
+ #folio-boot .f-boot-hint{font-size:11px}
+}
+@media(max-height:440px){#folio-boot .f-boot-badge-row,#folio-boot .gate-brand{visibility:hidden}#folio-boot .f-boot-hud-top{justify-content:flex-end;z-index:5}}
+@media(prefers-reduced-motion:reduce){#folio-boot *{transition:none!important;animation:none!important}}
