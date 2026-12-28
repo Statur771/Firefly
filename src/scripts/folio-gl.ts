@@ -241,7 +241,7 @@ void main() {
 	vec3 darkBase = vec3(0.026, 0.033, 0.040);
 	vec3 darkGlow = uTint * (0.15 * centerLight + 0.17 * spot + 0.06 * mist) + vol * (0.45 + 0.55 * mist);
 	vec3 darkRibs = (uTint * 0.52 + vec3(0.2)) * pow(ribNormal, 4.0) * (0.05 + 0.13 * spot + 0.05 * centerLight) * uRib;
-	float vig = smoothstep(1.44, 0.22, length(p));
+	float vig = 1.0 - smoothstep(0.22, 1.44, length(p));
 	vec3 darkCol = (darkBase + darkGlow + darkRibs) * (0.64 + 0.36 * vig);
 
 	vec3 paperBase = vec3(0.918, 0.910, 0.882);
@@ -268,6 +268,11 @@ uniform vec2 uMouseVel;
 uniform vec3 uCam;
 uniform float uFluid;
 uniform float uDpr;
+uniform vec4 uPlate; // viewport centre, scale and blend
+uniform float uTurn;
+uniform vec3 uShape; // infinity, trefoil, orbital shell
+uniform vec3 uWave;  // impact point and age
+
 
 out vec4 vRand;
 out float vEnergy;
@@ -300,22 +305,59 @@ void main() {
 	float zSafe = min(-0.6, viewPos.z);
 	vec2 ndc = vec2((viewPos.x * fov) / (-zSafe * aspect), (viewPos.y * fov) / (-zSafe));
 
+
+	// Parametric filaments. Keep each seed on its strand as the figure changes.
+	float plate = uPlate.w;
+	float glint = 0.0;
+	if (plate > 0.001) {
+		float t = aRand.x * 6.283185 + uTime * (0.20 + 0.025 * floor(aRand.y * 4.0));
+		float strand = floor(aRand.w * 11.0) * 0.5712;
+		float phase = strand + 3.0 * t + uTime * 0.27;
+		float w = 0.12 + 0.044 * sin(t * 4.0 + strand) + (aRand.z - 0.5) * 0.045;
+		if (aRand.y < 0.13) w *= 1.3 + aRand.x * 1.3;
+		vec3 band = vec3(cos(t), 0.48 * sin(2.0*t), 0.34*sin(t));
+		vec2 normal = normalize(vec2(cos(2.0*t)*0.96, sin(t)));
+		band.xy += normal * cos(phase)*w;
+		band.z += sin(phase)*w;
+		vec3 knot = vec3(sin(t)+2.0*sin(2.0*t), cos(t)-2.0*cos(2.0*t), -sin(3.0*t))*0.256;
+		knot += 0.68*w*vec3(cos(phase),sin(phase),cos(phase+t));
+		vec3 shell = vec3(cos(t), sin(t), 0.0)*(0.82+w*0.23);
+		shell.yz = rot(strand + 0.42*sin(uTime*0.48)) * shell.yz;
+		shell.xz = rot(0.8 + 0.34*cos(strand)) * shell.xz;
+		vec3 figure = band*uShape.x + knot*uShape.y + shell*uShape.z;
+		figure.xz = rot(uTurn+0.25*sin(uTime*0.41)+uMouseNDC.x*0.22) * figure.xz;
+		figure.yz = rot(uMouseNDC.y*0.27) * figure.yz;
+		figure.xy = rot(-0.14 + sin(uTime*0.34)*0.08) * figure.xy;
+		ndc = mix(ndc, uPlate.xy + figure.xy*uPlate.z*vec2(1.0/aspect,1.0), plate);
+		zSafe = mix(zSafe, -4.7+figure.z*2.1,plate);
+		glint = pow(max(0.0,cos(t*2.0-uTime*1.35)),10.0)*plate;
+	}
+
 	vec2 diff = ndc - uMouseNDC;
 	diff.x *= aspect;
 	float d = length(diff);
-	float inf = smoothstep(0.42, 0.0, d) * uFluid;
-	float velMag = clamp(length(uMouseVel) * 14.0, 0.0, 2.5);
-	vec2 dir = normalize(diff + vec2(0.0001));
-	vec2 swirl = vec2(-dir.y, dir.x);
-	vec2 disp = (dir * (0.14 + velMag * 0.18) + swirl * (0.12 + aRand.z * 0.1)) * inf;
+	float influence = 1.0 - smoothstep(0.0,0.32,d);
+	float inf = influence*influence*uFluid;
+	float velMag = min(length(uMouseVel)*12.0, 1.65);
+	vec2 dir = diff / max(d,0.024);
+	vec2 swirl = vec2(-dir.y,dir.x);
+	vec2 disp = (dir*(0.052+velMag*0.086)+swirl*(0.042+velMag*0.068)) * inf * (0.48+aRand.w);
+	vec2 delta = (ndc-uWave.xy)*vec2(aspect,1.0);
+	float radius=length(delta);
+	float wave=0.0;
+	if (uWave.z < 1.5) {
+		float front=(radius-uWave.z*0.83)*11.0;
+		wave=exp(-front*front)*(1.0-smoothstep(0.05,1.5,uWave.z));
+		disp += delta/max(radius,0.035)*wave*(0.036+0.046*aRand.x);
+	}
 	ndc += vec2(disp.x / aspect, disp.y);
 
 	gl_Position = vec4(ndc, clamp((-zSafe - 0.6) / 14.0, 0.0, 1.0) * 2.0 - 1.0, 1.0);
-	float baseSize = mix(1.35, 4.4, aRand.y * aRand.y);
-	gl_PointSize = clamp((baseSize * (4.5 / -zSafe) + inf * 3.8 + arc * 1.1) * uDpr, 1.2, 15.0);
+	float baseSize = mix(1.48,4.25,aRand.y*aRand.y) * mix(1.0,0.79,plate);
+	gl_PointSize = clamp((baseSize*(4.5/-zSafe)+inf*1.25+arc+wave*2.25+glint*0.7)*uDpr,1.25,13.0);
 
 	vRand = aRand;
-	vEnergy = clamp(inf + velMag * inf * 0.6 + arc * 0.32, 0.0, 1.0);
+	vEnergy = clamp(inf*0.66 + wave + glint*0.54 + arc*0.32,0.0,1.0);
 	vDepth = clamp(1.0 - (-zSafe - 1.5) / 7.2, 0.14, 1.0);
 	vTwinkle = 0.78 + 0.22 * sin(uTime * (1.6 + aRand.w * 2.4) + aRand.x * 31.4);
 }`;
@@ -335,7 +377,7 @@ uniform float uDim;
 void main() {
 	float r = length(gl_PointCoord - 0.5) * 2.0;
 	if (r > 1.0) discard;
-	float core = exp(-r * r * 5.6);
+	float core = exp(-r * r * mix(7.4,4.8,vDepth));
 	float halo = pow(1.0 - r, 2.3) * 0.42;
 	float alpha = (core + halo) * vDepth * uDim * mix(1.0, vTwinkle, step(0.62, vRand.z));
 
@@ -364,7 +406,11 @@ if (canvas && !window.__folioGL) {
 	const preset = PRESETS[activeScene] || PRESETS.home;
 	const initialTint = root.dataset.tint || "#8da8bd";
 	const initialPaper = root.dataset.polarity === "paper";
-	const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+	const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+	let reduced = motionPreference.matches;
+	motionPreference.addEventListener("change", () => {
+		reduced = motionPreference.matches;
+	});
 	const count = innerWidth < 768 ? 6500 : 13500;
 
 	const formations = new Map<SceneKey, Float32Array>();
@@ -478,6 +524,7 @@ if (canvas && !window.__folioGL) {
 
 		const bgProg = link(BG_VS, BG_FS);
 		const ptProg = link(PT_VS, PT_FS);
+		const ready = gl.getProgramParameter(ptProg, gl.LINK_STATUS);
 		const bgVao = gl.createVertexArray();
 		const ptVao = gl.createVertexArray();
 		gl.bindVertexArray(ptVao);
@@ -520,6 +567,10 @@ if (canvas && !window.__folioGL) {
 			rib: gl.getUniformLocation(bgProg, "uRib"),
 		};
 		const ptLoc = {
+			turn: gl.getUniformLocation(ptProg, "uTurn"),
+			plate: gl.getUniformLocation(ptProg, "uPlate"),
+			shape: gl.getUniformLocation(ptProg, "uShape"),
+			wave: gl.getUniformLocation(ptProg, "uWave"),
 			time: gl.getUniformLocation(ptProg, "uTime"),
 			morph: gl.getUniformLocation(ptProg, "uMorph"),
 			res: gl.getUniformLocation(ptProg, "uRes"),
@@ -557,14 +608,53 @@ if (canvas && !window.__folioGL) {
 			{ passive: true },
 		);
 
+		const shape = [1, 0, 0];
+		let turn = 0;
+		const plate = new Float32Array(4);
+		const wave = new Float32Array([0, 0, 2]);
+		let specimen: HTMLElement | null = null;
+		function locate() {
+			if (ready && root.dataset.particles !== "ready")
+				root.dataset.particles = "ready";
+			specimen = document.querySelector<HTMLElement>("[data-specimen]");
+			if (!specimen) return;
+			const rect = specimen.getBoundingClientRect();
+			plate[0] = (2 * rect.left + rect.width) / glW - 1;
+			plate[1] = 1 - (2 * rect.top + rect.height) / glH;
+			plate[2] = Math.min(rect.width * 0.77, rect.height * 1.06) / glH;
+		}
+		locate();
+		document.addEventListener("astro:after-swap", locate);
+		document.addEventListener("astro:page-load", locate);
+		document.fonts.ready.then(locate);
+		window.addEventListener("scroll", locate, { passive: true });
+		window.addEventListener("resize", locate, { passive: true });
+		window.addEventListener(
+			"pointerdown",
+			(e) => {
+				if (
+					reduced ||
+					!e.isPrimary ||
+					e.button !== 0 ||
+					(e.target as Element).closest(
+						"a, input, textarea, button:not([data-specimen])",
+					)
+				)
+					return;
+				wave[0] = (2 * e.clientX) / glW - 1;
+				wave[1] = 1 - (2 * e.clientY) / glH;
+				wave[2] = 0;
+			},
+			{ passive: true },
+		);
 		const t0 = performance.now();
 		let prevFrame = t0;
 		const render = (now: number) => {
-			const dt = Math.min(0.05, Math.max(0.001, (now - prevFrame) * 0.001));
+			const dt = Math.min(0.1, Math.max(0.001, (now - prevFrame) * 0.001));
 			prevFrame = now;
 
 			if (!document.hidden) {
-				state.t = reduced ? 0 : (now - t0) * 0.001;
+				if (!reduced) state.t += dt;
 				if (state.morph < 1) {
 					state.morph = Math.min(1, state.morph + dt / 0.88);
 				}
@@ -573,14 +663,23 @@ if (canvas && !window.__folioGL) {
 					state.tint[i] += (state.targetTint[i] - state.tint[i]) * k;
 					state.cam[i] += (state.targetCam[i] - state.cam[i]) * k;
 				}
-				state.paper += (state.targetPaper - state.paper) * (1 - Math.exp(-dt * 6));
+				state.paper +=
+					(state.targetPaper - state.paper) * (1 - Math.exp(-dt * 6));
 				state.rib += (state.targetRib - state.rib) * k;
 				state.dim += (state.targetDim - state.dim) * k;
 				state.fluid += (state.targetFluid - state.fluid) * k;
-				state.smx += (state.mx - state.smx) * 0.09;
-				state.smy += (state.my - state.smy) * 0.09;
-				state.vx *= 0.9;
-				state.vy *= 0.9;
+				const follow = 1 - Math.exp(-dt * 7);
+				state.smx = reduced ? 0.5 : state.smx + (state.mx - state.smx) * follow;
+				state.smy = reduced ? 0.5 : state.smy + (state.my - state.smy) * follow;
+				state.vx *= 1 - follow;
+				state.vy *= 1 - follow;
+				const blend = reduced ? 1 : 1 - Math.exp(-dt * 6.5);
+				plate[3] += ((specimen ? 1 : 0) - plate[3]) * blend;
+				const choice = Number(specimen?.dataset.specimen || 0);
+				for (let j = 0; j < 3; j++) {
+					shape[j] += ((choice === j ? 1 : 0) - shape[j]) * blend;
+				}
+				wave[2] += dt;
 
 				gl.disable(gl.BLEND);
 				gl.useProgram(bgProg);
@@ -600,13 +699,18 @@ if (canvas && !window.__folioGL) {
 
 				gl.useProgram(ptProg);
 				gl.bindVertexArray(ptVao);
+				turn += (Number(specimen?.dataset.turn || 0) - turn) * blend;
+				gl.uniform1f(ptLoc.turn, turn);
+				gl.uniform4fv(ptLoc.plate, plate);
+				gl.uniform3fv(ptLoc.shape, shape);
+				gl.uniform3fv(ptLoc.wave, wave);
 				gl.uniform1f(ptLoc.time, state.t);
 				gl.uniform1f(ptLoc.morph, state.morph);
 				gl.uniform2f(ptLoc.res, canvas.width, canvas.height);
 				gl.uniform2f(ptLoc.mouseNDC, state.smx * 2 - 1, 1 - state.smy * 2);
 				gl.uniform2f(ptLoc.mouseVel, state.vx, state.vy);
 				gl.uniform3fv(ptLoc.cam, state.cam);
-				gl.uniform1f(ptLoc.fluid, state.fluid);
+				gl.uniform1f(ptLoc.fluid, reduced ? 0 : state.fluid);
 				gl.uniform1f(ptLoc.dpr, dpr);
 				gl.uniform3fv(ptLoc.tint, state.tint);
 				gl.uniform1f(ptLoc.paper, state.paper);

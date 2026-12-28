@@ -2,187 +2,147 @@
 import { getEntry, render } from "astro:content";
 import FolioLayout from "@/layouts/FolioLayout.astro";
 import { getCategoryUrl } from "@/utils/url-utils";
-
+import { getSortedPosts } from "@/utils/content-utils";
 const about = await getEntry("spec", "about");
 if (!about) throw new Error("About page content not found");
 const { Content } = await render(about);
+const posts = await getSortedPosts();
+const subjects = [
+ ["技术笔记","Code","#8da8bd"],
+ ["设计随笔","Craft","#d5a07f"],
+ ["写作手记","Notes","#b5c8bc"],
+] as const;
+const forms = ["双纽线","三叶结","轨道球"];
 ---
-<FolioLayout
-	title="关于我"
-	description="你好，我是 Statur。这里记录技术笔记、设计随笔与写作手记，以及 Bilibili 与 GitHub 坐标。"
-	image="/folio/sculpture_infinity_glass.webp"
-	scene="about"
-	tint="#d5a07f"
->
-	<!-- Interactive 3-Column Pillars over Live 3D Infinity Sculpture -->
-	<section class="f-pillars" aria-label="三大内容分区">
-		<a
-			class="f-pillar f-rise"
-			href={getCategoryUrl("技术笔记")}
-			data-tint="#8da8bd"
-			data-cursor="CODE  ↗"
-		>
-			<div class="f-pillar-top">
-				<span class="f-mono" style="font-size: 11px; color: var(--f-sky);">
-					01 // 技术笔记
-				</span>
-				<span class="f-pillar-arrow">↗</span>
-			</div>
-			<div>
-				<h2>CODE</h2>
-				<p>
-					把建站、前端架构、图形着色器与踩过的坑拆开写透，留成日后也能反复翻阅的工程笔记。
-				</p>
-			</div>
-		</a>
-
-		<a
-			class="f-pillar f-rise f-d1"
-			href={getCategoryUrl("设计随笔")}
-			data-tint="#d5a07f"
-			data-cursor="CRAFT  ↗"
-		>
-			<div class="f-pillar-top">
-				<span class="f-mono" style="font-size: 11px; color: var(--f-copper);">
-					02 // 设计随笔
-				</span>
-				<span class="f-pillar-arrow">↗</span>
-			</div>
-			<div>
-				<h2>CRAFT</h2>
-				<p>
-					琢磨光影、比例、字距与交互阻尼，让界面保持克制、呼吸感与长久耐看的秩序。
-				</p>
-			</div>
-		</a>
-
-		<a
-			class="f-pillar f-rise f-d2"
-			href={getCategoryUrl("写作手记")}
-			data-tint="#b5c8bc"
-			data-cursor="NOTES  ↗"
-		>
-			<div class="f-pillar-top">
-				<span class="f-mono" style="font-size: 11px; color: var(--f-mint);">
-					03 // 写作手记
-				</span>
-				<span class="f-pillar-arrow">↗</span>
-			</div>
-			<div>
-				<h2>NOTES</h2>
-				<p>
-					用 Markdown 记下生活里一闪而过的念头与写作方法，让散落的思考沉淀为长期档案。
-				</p>
-			</div>
-		</a>
-	</section>
-
-	<section class="f-wrap f-about-grid" aria-label="关于 Statur">
-		<aside class="f-avatar-card f-chamfer-sm f-reveal">
-			<img src="/folio/avatar_cat_star_emblem.webp" alt="Statur 头像徽章" />
-			<div>
-				<span class="f-knockout">ID CONFIRMED : STATUR</span>
-				<p class="f-mono" style="margin: 12px 0 0; font-size: 11.5px; line-height: 1.8; color: var(--f-muted);">
-					FOCUS : CODE · INTERFACE · WRITING<br />
-					BILIBILI : UID 693326930<br />
-					GITHUB : @Statur771<br />
-					SINCE : 2026.07.29
-				</p>
-			</div>
-
-			<button
-				id="f-freq-btn"
-				type="button"
-				class="f-btn"
-				style="justify-content: center;"
-				data-cursor="RESONATE"
-			>
-				◈ 切换粒子频段
-			</button>
-
-			<div class="f-about-links">
-				<a
-					class="f-btn f-btn-solid"
-					href="https://space.bilibili.com/693326930"
-					target="_blank"
-					rel="noopener"
-					data-cursor="BILI  ↗"
-				>
-					BILIBILI ↗
-				</a>
-				<a
-					class="f-btn"
-					href="https://github.com/Statur771"
-					target="_blank"
-					rel="noopener"
-					data-cursor="EXT  ↗"
-				>
-					GITHUB ↗
-				</a>
-				<a class="f-btn" href="/rss.xml" data-cursor="RSS  ↗">
-					RSS ↗
-				</a>
-			</div>
-		</aside>
-
-		<article class="f-prose-shell f-reveal">
-			<figure class="f-about-banner-wrap">
-				<img
-					class="f-about-banner f-chamfer-sm"
-					src="/folio/sculpture_infinity_glass.webp"
-					alt="无限符号玻璃晶体雕塑"
-				/>
-				<figcaption class="f-mono" style="margin-top: 8px; font-size: 11px; color: var(--f-muted);">
-					FIG. 00 // STATUR · PERSONAL ARCHIVE
-				</figcaption>
-			</figure>
-			<div class="f-prose">
-				<Content />
-			</div>
-		</article>
-	</section>
+<FolioLayout title="个人档案" description="Statur 的个人档案、写作方向与社交主页。" image="/folio/sculpture_infinity_glass.webp" scene="about" tint="#d5a07f">
+<section class="f-wrap dossier" aria-label="个人档案">
+ <div class="profile">
+  <div class="idline">
+   <img src="/folio/avatar_cat_star_emblem.webp" alt="Statur 的猫咪徽章" width="68" height="68"/>
+   <div><span class="f-knockout">PERSONAL FILE　05</span><small class="f-mono">个人档案　/　ST–001</small></div>
+  </div>
+  <h1>Statur<span>.</span></h1>
+  <p>写代码，琢磨界面，也写下生活里的小事。</p>
+  <div class="coordinates">
+   <a href="https://space.bilibili.com/693326930" target="_blank" rel="noopener" data-cursor="BILI ↗">Bilibili ↗</a>
+   <a href="https://github.com/Statur771" target="_blank" rel="noopener" data-cursor="GITHUB ↗">GitHub ↗</a>
+   <a href="/rss.xml">RSS ↗</a>
+  </div>
+ </div>
+ <div class="exhibit">
+  <div class="instrument-head f-mono"><span>FIG. <b id="form-index">01</b> / PARTICLE STUDY</span><span id="form-name" aria-live="polite">双纽线</span></div>
+  <button class="field" disabled type="button" aria-label="点按切换形态，左右拖动或使用方向键旋转" data-specimen="0" data-cursor="MORPH ↻">
+   <img class="fallback" src="/folio/sculpture_infinity_glass.webp" alt="无限符号玻璃雕塑" draggable="false"/>
+  </button>
+  <div class="guide f-mono">左右拖动旋转　·　轻点切换形态</div>
+  <div class="switches" role="group" aria-label="粒子形态">
+   {forms.map((item,i)=><button type="button" data-form-choice={i} aria-pressed={i===0?"true":"false"}><span>0{i+1}</span>{item}</button>)}
+  </div>
+ </div>
+</section>
+<div class="f-wrap">
+ <nav class="subjects" aria-label="作品分类">
+  {subjects.map(([title,caption,tint])=><a href={getCategoryUrl(title)} data-tint={tint} data-cursor="READ ↗">
+   <span class="f-mono">{caption} / {String(posts.filter(p=>p.data.category===title).length).padStart(2,"0")}</span>
+   <strong>{title}<i>↗</i></strong>
+  </a>)}
+ </nav>
+ <article class="bio">
+  <div class="bio-head"><span class="f-mono">05　/　PROFILE</span><h2>关于我</h2></div>
+  <div class="f-prose"><Content /></div>
+ </article>
+</div>
 </FolioLayout>
-
 <style>
-	.f-about-links {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-	}
-	.f-about-banner-wrap {
-		margin: 0 0 28px;
-	}
-	.f-about-banner {
-		width: 100%;
-		max-height: 300px;
-		object-fit: cover;
-		border: 1px solid var(--f-line-strong);
-	}
+.dossier,.bio{display:grid;grid-template-columns:40% minmax(0,1fr);align-items:center}
+.dossier{padding:clamp(32px,6vh,76px) 0;gap:4%}
+.idline,.coordinates,.instrument-head,.switches,.subjects strong{display:flex;align-items:center}
+.idline{gap:16px}.idline img{border-radius:50%;border:1px solid var(--f-line-strong)}
+.idline small{display:block;font-size:11px;color:var(--f-muted);margin-top:8px}
+.profile h1{font:500 clamp(78px,10vw,150px)/1 var(--f-serif);letter-spacing:-.065em;margin:24px 0 12px}
+.profile h1 span,.subjects i,.bio-head span,.instrument-head b{color:var(--f-copper)}
+.profile p{margin:0;font:16px/1.85 var(--f-sans);color:var(--f-body)}
+.coordinates{gap:22px;margin-top:30px;font:13px var(--f-mono)}
+.coordinates a{border-bottom:1px solid var(--f-line-strong);padding-bottom:6px}
+.coordinates a:hover,.subjects a:hover strong{color:var(--f-amber)}
+.instrument-head,.subjects span,.bio-head span{font-size:11px}
+.instrument-head,.subjects strong{justify-content:space-between}
+.instrument-head{color:var(--f-muted);border-bottom:1px solid var(--f-line);padding-bottom:12px}
+.field{touch-action:pan-y;user-select:none;position:relative;width:100%;display:block;height:clamp(285px,29vw,400px);background:none;border:0;padding:0;color:var(--f-muted)}
+.field:before,.field:after{content:"+";position:absolute;top:50%;transform:translateY(-50%);font:18px var(--f-mono)}
+.field:before{left:0}.field:after{right:0}
+.fallback{height:100%;width:100%;object-fit:contain}
+:global(html[data-particles="ready"]) .fallback{display:none}
+:global(html:not([data-particles="ready"])) .switches{display:none}
+.guide{text-align:center;margin:0 0 14px;color:var(--f-muted);font-size:11px}
+:global(html:not([data-particles="ready"])) .guide{display:none}
+.switches{justify-content:center;gap:8px}
+.switches button{border:1px solid var(--f-line);background:var(--f-glass);font:13px var(--f-sans);color:var(--f-body);padding:9px 14px}
+.switches span{margin-right:7px;font:11px var(--f-mono);opacity:.7}
+.switches button[aria-pressed=true]{background:var(--f-ink);color:var(--f-bg)}
+.switches button:hover{border-color:var(--f-copper)}
+.subjects{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--f-line-strong);background:var(--f-panel)}
+.subjects a{padding:22px clamp(16px,2.5vw,38px);border-right:1px solid var(--f-line)}
+.subjects a:last-child{border:none}.subjects a:hover{background:var(--f-faint)}
+.subjects span{color:var(--f-muted);text-transform:uppercase}
+.subjects strong{margin-top:12px;font:500 24px var(--f-cn-serif)}
+.subjects i{font:18px var(--f-mono);transition:transform .25s}.subjects a:hover i{transform:translate(3px,-3px)}
+.bio{align-items:start;margin:52px 0 40px;padding:24px 0}
+.bio h2{font:500 38px var(--f-cn-serif);margin:12px 0}
+.bio .f-prose{padding:0 0 25px;min-width:0}
+@media(max-width:800px){
+ .bio,.dossier{grid-template-columns:1fr;gap:28px}
+ .dossier{padding:25px 0}.profile h1{font-size:76px;margin:16px 0 8px}
+ .idline img{width:50px;height:50px}.profile p{font-size:14px}.coordinates{margin-top:18px}
+ .field{height:clamp(194px,55vw,320px)}.switches button{padding:8px 9px;font-size:12px}.switches span{font-size:10px;margin-right:4px}
+ .subjects a{padding:14px 8px}.subjects strong{font-size:15px;margin-top:6px}.subjects i{font-size:12px}.subjects span{font-size:9px}
+ .bio{margin:10px 0;gap:4px}
+}
 </style>
-
 <script>
-	import { setGlobalTint } from "@/scripts/folio-ui";
+ import { setGlobalTint } from "@/scripts/folio-ui";
+ function setupSpecimen(){
+  const field=document.querySelector<HTMLButtonElement>("[data-specimen]");
+  if(!field||field.dataset.bound)return;
+  field.dataset.bound="1";
+  const choices=[...document.querySelectorAll<HTMLButtonElement>("[data-form-choice]")];
+  const colors=["#d5a07f","#8da8bd","#b5c8bc"];
+  function choose(i:number){
+   if(!field)return;
+   field.dataset.turn="0";
+   field.dataset.specimen=String(i);
+   choices.forEach((btn,j)=>btn.setAttribute("aria-pressed",String(i===j)));
+   document.getElementById("form-index")!.textContent="0"+(i+1);
+   document.getElementById("form-name")!.textContent=choices[i].lastChild?.textContent||"";
+   setGlobalTint(colors[i]);
+  }
 
-	const TINTS = ["#d5a07f", "#8da8bd", "#b5c8bc", "#afa6bf", "#ddb788"];
-
-	function initAbout() {
-		const btn = document.querySelector<HTMLButtonElement>("#f-freq-btn");
-		if (!btn || btn.dataset.init) return;
-		btn.dataset.init = "1";
-		let idx = 0;
-		btn.addEventListener("click", () => {
-			idx = (idx + 1) % TINTS.length;
-			const next = TINTS[idx];
-			setGlobalTint(next);
-			window.__folioGL?.setFluid(2.2);
-			window.setTimeout(() => {
-				if (document.documentElement.dataset.scene === "about") {
-					window.__folioGL?.setFluid(0.48);
-				}
-			}, 950);
-			btn.textContent = `◈ 当前频段 ${next.toUpperCase()}`;
-		});
-	}
-
-	document.addEventListener("astro:page-load", initAbout);
+  field.disabled=document.documentElement.dataset.particles!=="ready";
+  if(field.disabled){
+   document.getElementById("form-name")!.textContent="玻璃雕塑";
+   return;
+  }
+  let start=0,base=0,dragged=false;
+  field.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0)return;
+   start=e.clientX;base=Number(field.dataset.turn||0);dragged=false;
+   field.setPointerCapture(e.pointerId);
+  };
+  field.onpointermove=e=>{
+   if(!field.hasPointerCapture(e.pointerId))return;
+   const dx=e.clientX-start;
+   if(Math.abs(dx)>5)dragged=true;
+   if(dragged)field.dataset.turn=String(base+dx*5/field.offsetWidth);
+  };
+  field.onkeydown=e=>{
+   if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;
+   e.preventDefault();
+   field.dataset.turn=String(Number(field.dataset.turn||0)+(e.key==="ArrowLeft"?-0.3:0.3));
+  };
+  field.onclick=e=>{
+   if(!e.detail||!dragged) choose((Number(field.dataset.specimen)+1)%choices.length);
+  };
+  choices.forEach((btn,i)=>btn.onclick=()=>choose(i));
+ }
+ document.addEventListener("astro:page-load",setupSpecimen);
 </script>
