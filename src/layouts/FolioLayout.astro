@@ -1,4 +1,5 @@
 ---
+import GDStation from "@/components/GDStation.astro";
 import MeridianPlate from "@/components/MeridianPlate.astro";
 import "@/styles/verification.css";
 import EclipseSwitch from "@/components/EclipseSwitch.astro";
@@ -173,7 +174,7 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 				<button class="f-nav-act" type="button" data-cmd-open title="快速检索（Ctrl+K / /）" data-cursor="FIND  ⌘K">
 					⌘K
 				</button>
-				<span class="f-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+				<button type="button" class="gd-toggle" popovertarget="gd-station" aria-label="GD 音乐台" data-cursor="RADIO"><span class="f-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="gd-name">音乐</span></button>
 			</nav>
 
 			<!-- Compact Mobile Controls -->
@@ -192,6 +193,8 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 			</div>
 		</header>
 
+		<GDStation />
+
 		<!-- Mobile Navigation Drawer -->
 		<div id="f-mobile-drawer" class="f-mobile-drawer" transition:persist="folio-drawer" hidden>
 			{navItems.map((item) => (
@@ -200,6 +203,7 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 					<small>{item.code}</small>
 				</a>
 			))}
+			<button type="button" popovertarget="gd-station"><span>GD 音乐台</span><small>RADIO ↗</small></button>
 			<button type="button" data-blueprint-toggle>
 				<span>切换图纸网格</span>
 				<small>KEY B</small>

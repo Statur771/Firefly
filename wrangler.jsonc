@@ -1,9 +1,12 @@
 {
 	"name": "firefly",
+	"main": "./music-worker.mjs",
 	"compatibility_date": "2025-01-01",
 	"compatibility_flags": ["nodejs_compat"],
 	"assets": {
 		"directory": "./dist",
+		"binding": "ASSETS",
+		"run_worker_first": ["/listen", "/listen/"],
 		"not_found_handling": "404-page"
 	}
 }
