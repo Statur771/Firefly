@@ -7,6 +7,7 @@
 // - Interactive Meridian S Identity Verification Launch Console
 // - Live RA/DEC Telemetry & Scroll Millimeter Needle
 
+import { rollMoon } from "./lunar-surface";
 import type { SceneKey } from "@/scripts/folio-gl";
 
 const root = document.documentElement;
@@ -89,23 +90,46 @@ function syncPolarityUI() {
 		btn.setAttribute("aria-pressed", String(isPaper));
 	}
 }
-export function togglePolarity(): void {
-	const next = root.dataset.polarity === "paper" ? "obsidian" : "paper";
-	const sun = Array.from(polarityBtns).find(button => button.offsetWidth)?.querySelector(".sun");
-	if (sun && !reduce.matches) {
-		const rect = sun.getBoundingClientRect();
-		window.__folioGL?.eclipse(
-			(rect.left + rect.width / 2) / innerWidth,
-			1 - (rect.top + rect.height / 2) / innerHeight,
-			next === "paper",
-		);
-	}
-	root.dataset.polarity = next;
-	try {
-		localStorage.setItem("statur-polarity", next);
-	} catch {}
-	syncPolarityUI();
+let activeWipe: ViewTransition | undefined;
+let targetDay: boolean | undefined;
+function endWipe() {
+ activeWipe?.skipTransition();
+ activeWipe=undefined;
+ targetDay=undefined;
+ delete root.dataset.eclipse;
+ root.style.removeProperty("--eclipse-origin");
+ root.style.removeProperty("--eclipse-radius");
 }
+document.addEventListener("astro:before-preparation",endWipe);
+export function togglePolarity(): void {
+ const day=!(targetDay ?? (root.dataset.polarity==="paper"));
+ const next=day?"paper":"obsidian";
+ const sun=Array.from(polarityBtns).find(btn=>btn.offsetWidth)?.querySelector(".sun");
+ const apply=()=>{
+  root.dataset.polarity=next;
+  try{ localStorage.setItem("statur-polarity",next); }catch{}
+  syncPolarityUI();
+  rollMoon(day,!reduce.matches);
+ };
+ endWipe();
+ if(!sun||reduce.matches){apply();return}
+ const rect=sun.getBoundingClientRect();
+ const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+ const begin=()=>{
+  window.__folioGL?.eclipse(x/innerWidth,1-y/innerHeight,day);
+  apply();
+ };
+ if(!document.startViewTransition){begin();return}
+ root.dataset.eclipse=day?"day":"night";
+ root.style.setProperty("--eclipse-origin",x+"px "+y+"px");
+ root.style.setProperty("--eclipse-radius",Math.ceil(Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)))+"px");
+ targetDay=day;
+ const wipe=document.startViewTransition(()=>{if(activeWipe===wipe)begin()});
+ activeWipe=wipe;
+ wipe.ready.catch(()=>{});
+ wipe.finished.then(()=>{if(activeWipe===wipe)endWipe()});
+}
+rollMoon(root.dataset.polarity==="paper",false);
 for (const btn of polarityBtns) btn.addEventListener("click", togglePolarity);
 syncPolarityUI();
 

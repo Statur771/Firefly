@@ -1,7 +1,7 @@
 <button type="button" class="eclipse" data-cursor="ECLIPSE" data-polarity-toggle aria-label="切换昼夜">
 	<span class="sky" aria-hidden="true">
 		<span class="sun"></span>
-		<span class="moon"></span>
+		<canvas class="moon" width="88" height="88"></canvas>
 	</span>
 </button>
 <style>
@@ -29,19 +29,7 @@
 	}
 	.moon{
 		left:2.5px;transform:translateX(var(--travel));
-		background:radial-gradient(circle at 21% 65%,#232937,#090c12 67%,#040509);
-		box-shadow:inset 1px 0 1px #fcdfad88;
-		transition:transform .59s cubic-bezier(.36,0,.13,1),box-shadow .55s;
-	}
-	.moon::after{
-		content:"";position:absolute;inset:0;border-radius:50%;opacity:0;
-		background:
-			radial-gradient(circle at 72% 27%,#988e7c55 5%,#fff5 6%,transparent 10%),
-			radial-gradient(circle at 42% 73%,#655f584d 8%,#fff3 9%,transparent 14%),
-			radial-gradient(circle at 28% 30%,#605c585c 11%,transparent 18%),
-			radial-gradient(circle at 58% 49%,#96938e77 8%,transparent 19%),
-			radial-gradient(circle at 92% 38%,#fffef2 3%,#d8d6ce 46%,#8b8b8c 73%,#494b54);
-		transition:opacity .4s;
+		box-shadow:0 1px 3px #10101855;transition:box-shadow .55s;
 	}
 	:global(html[data-polarity="paper"]) .sky{
 		background:#f7f4eb;box-shadow:inset 2px 2px 4px #645b4747,0 1px 1px #fff;
@@ -49,11 +37,31 @@
 	:global(html[data-polarity="paper"]) .moon{
 		transform:translateX(0);box-shadow:-1px 2px 3px #26232342;
 	}
-	:global(html[data-polarity="paper"]) .moon::after{opacity:1}
 	:global(html[data-polarity="paper"]) .sun{
 		box-shadow:0 0 2px #eab742,0 0 12px 3px #ffd461aa;
 	}
 	.eclipse:hover .sun{box-shadow:0 0 3px 1px #fff9df,0 0 14px 4px #f4ba64aa}
 	@media(max-width:920px){.eclipse{height:42px}}
-	@media(prefers-reduced-motion:reduce){.eclipse *,.moon::after{transition:none!important}}
+	@media(prefers-reduced-motion:reduce){.eclipse *{transition:none!important}}
+</style>
+<style is:global>
+ html[data-eclipse]::view-transition{pointer-events:none}
+ html[data-eclipse] body * { view-transition-name:none!important }
+ html[data-eclipse] body .eclipse { view-transition-name:lunar-control!important }
+ html[data-eclipse]::view-transition-group(lunar-control) { z-index:5; animation:none }
+ html[data-eclipse]::view-transition-old(lunar-control) { display:none }
+ html[data-eclipse]::view-transition-new(lunar-control) { animation:none; mix-blend-mode:normal }
+ html[data-eclipse]::view-transition-group(root){animation:none}
+ html[data-eclipse="night"]::view-transition-old(root),
+ html[data-eclipse="day"]::view-transition-new(root){
+  z-index:2;
+  animation:lunar-front 1150ms cubic-bezier(.38,.02,.35,1) both;
+ }
+ html[data-eclipse="night"]::view-transition-old(root){animation-direction:reverse}
+ html[data-eclipse="night"]::view-transition-new(root),
+ html[data-eclipse="day"]::view-transition-old(root){z-index:1;animation:none}
+ @keyframes lunar-front {
+  from{clip-path:circle(0 at var(--eclipse-origin))}
+  to{clip-path:circle(var(--eclipse-radius) at var(--eclipse-origin))}
+ }
 </style>

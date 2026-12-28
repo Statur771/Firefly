@@ -256,7 +256,7 @@ void main() {
 		vec2 delta=(uv-uEclipse.xy)*uRes/max(uRes.x,uRes.y);
 		float r=length(delta);
 		float age=uEclipse.z;
-		float front=mix(age,1.0-age,uEclipse.w);
+		float front=mix(1.0-age,age,uEclipse.w);
 		float glow=exp(-abs(r-front*0.84)*8.0);
 		float flare=exp(-r*6.0)*exp(-abs(age-0.28)*6.0);
 		col += vec3(1.0,.59,.27)*(0.19*glow*sin(age*3.14159)+0.36*flare);
@@ -278,11 +278,11 @@ void main(){
 	float seed=hash(id), hue=hash(id+119.7), depth=hash(id+44.4);
 	float p=clamp((uEclipse.z-0.22*seed)/0.78,0.0,1.0);
 	float day=uEclipse.w;
-	float t=mix(p,1.0-p,day);
+	float t=mix(1.0-p,p,day);
 	float side=float(gl_VertexID%2)*2.0-1.0;
 	float along=float(gl_VertexID/2)/4.0;
-	float sweep=t-(1.0-along)*(.012+.044*depth)*(1.0-day*2.0)*sin(p*3.14159);
-	float radius=0.013+pow(max(0.0,sweep),1.7)*(.12+1.04*depth);
+	float sweep=t-(1.0-along)*(.012+.044*depth)*(day*2.0-1.0)*sin(p*3.14159);
+	float radius=0.013+pow(max(0.0,sweep),mix(.83,1.7,day))*(.18+1.15*depth);
 	float angle=seed*6.283185 + (1.0-sweep)*(3.9+1.6*hue);
 	vec2 d=vec2(cos(angle),sin(angle));
 	float span=max(uRes.x,uRes.y);
@@ -407,7 +407,7 @@ void main() {
 		vec2 sun = 2.0*uEclipse.xy-1.0;
 		vec2 offset=(ndc-sun)*vec2(aspect,1.0);
 		float distanceToSun=length(offset)/max(1.0,aspect);
-		float phase=mix(uEclipse.z,1.0-uEclipse.z,uEclipse.w);
+		float phase=mix(1.0-uEclipse.z,uEclipse.z,uEclipse.w);
 		float impulse=sin(3.14159*uEclipse.z)*exp(-abs(distanceToSun-1.8*phase)*3.2);
 		offset=rot(impulse*(0.08+0.14*aRand.w))*offset;
 		ndc=sun+offset*(1.0+impulse*0.038)/vec2(aspect,1.0);
@@ -566,6 +566,7 @@ if (canvas && !window.__folioGL) {
 		},
 		setPaper(isPaper: boolean) {
 			state.targetPaper = isPaper ? 1 : 0;
+			if (root.dataset.eclipse || reduced) state.paper=state.targetPaper;
 		},
 		setCam(cam: [number, number, number]) {
 			state.targetCam = [...cam];
@@ -762,7 +763,7 @@ if (canvas && !window.__folioGL) {
 					? 1
 					: Math.min(
 							1,
-							Math.max(0, (now - eclipseStart - (transit[3] ? 0 : 230)) / 1520),
+							Math.max(0, (now - eclipseStart) / 1300),
 						);
 				gl.useProgram(bgProg);
 				gl.uniform4fv(bgPhase, transit);
