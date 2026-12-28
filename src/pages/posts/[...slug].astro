@@ -349,6 +349,21 @@ const minutes = getPostMinutes(entry.body);
 		const slug = articleEl.dataset.postSlug || "";
 		const postTitle = articleEl.dataset.postTitle || "";
 
+		const resume = /^#resume-([1-9]\d?)$/.exec(location.hash);
+		if (resume) {
+			const cover = document.querySelector<HTMLImageElement>(".f-reader-cover");
+			Promise.allSettled([document.fonts.ready, cover?.decode()]).then(() => {
+				requestAnimationFrame(() => requestAnimationFrame(() => {
+					if (signal.aborted || !proseEl.isConnected || location.hash !== resume[0]) return;
+					const total = Math.max(1, proseEl.offsetHeight - window.innerHeight * 0.55);
+					const top = window.scrollY + proseEl.getBoundingClientRect().top;
+					window.scrollTo({ top: top + total * Number(resume[1]) / 100 - window.innerHeight * 0.35, behavior: "instant" });
+					history.replaceState(history.state, "", location.pathname + location.search);
+					updateReading();
+				}));
+			});
+		}
+
 		function updateReading() {
 			if (!proseEl) return;
 			const rect = proseEl.getBoundingClientRect();

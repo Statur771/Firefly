@@ -1,0 +1,146 @@
+---
+import type { getSortedPosts } from "@/utils/content-utils";
+import { getPostUrlBySlug } from "@/utils/url-utils";
+import { mainland, international } from "../../music-sites.mjs";
+
+interface Props { posts: Awaited<ReturnType<typeof getSortedPosts>> }
+const links = Astro.props.posts.map(post => getPostUrlBySlug(post.id));
+---
+<aside class="folio-tools f-rise f-d3" aria-label="首页工具">
+	<div class="radio" data-tint="#ddb788">
+		<svg viewBox="0 0 132 132" aria-hidden="true">
+			<defs>
+				<linearGradient id="shine" x2="1" y2="0.6">
+					<stop stop-color="#0a1016"/><stop offset=".32" stop-color="#39434b"/>
+					<stop offset=".52" stop-color="#0b1016"/><stop offset=".78" stop-color="#263137"/><stop offset="1" stop-color="#07090c"/>
+				</linearGradient>
+			</defs>
+			<circle cx="66" cy="66" r="64" fill="none" stroke="currentColor" stroke-dasharray="1 4"/>
+			<g class="disc">
+				<circle cx="66" cy="66" r="59" fill="url(#shine)" stroke="#929ca3"/>
+				{Array.from({length:16},(_,i)=><circle cx="66" cy="66" r={25+i*2} fill="none" stroke="#eef4ff" opacity={i % 5 === 0 ? 0.3 : 0.12} stroke-width=".7"/>)}
+				<circle cx="66" cy="66" r="21" fill="var(--f-amber)"/>
+				<path d="M46 66a20 20 0 0 1 40 0Z" fill="#fff" opacity=".25"/>
+				<circle cx="66" cy="66" r="4" fill="#14181b"/>
+				<path d="M60 78h12m-9 3h6" stroke="#16191e"/>
+			</g>
+			<path d="M121 12v44l-16 23" stroke="#10151a" stroke-width="5" fill="none"/>
+			<path d="M121 12v44l-16 23" stroke="#c6c8c4" stroke-width="3" fill="none"/>
+			<path d="M109 73l-8 12" stroke="#e4ac79" stroke-width="6"/>
+			<circle cx="121" cy="12" r="7" fill="#272e34" stroke="#c6c8c4"/>
+		</svg>
+		<div>
+			<small>01 / RADIO</small>
+			<a class="tune" href="/listen" target="_blank" rel="noopener noreferrer" data-astro-reload data-cursor="RADIO ↗" aria-label="GD 音乐台，按地区自动选站，在新标签页打开">GD 音乐台 <span>↗</span></a>
+			<div class="stations">
+				<a href="/listen" target="_blank" rel="noopener noreferrer" data-astro-reload>自动选站</a>
+				<a href={mainland} target="_blank" rel="noopener noreferrer">内地站</a>
+				<a href={international} target="_blank" rel="noopener noreferrer">国际站</a>
+			</div>
+		</div>
+	</div>
+	<div class="pair">
+		<div class="focus" data-tint="#92bcac">
+			<small>02 / FOCUS</small>
+			<time role="timer">25:00</time>
+			<div class="controls">
+				<button type="button" class="start">开始专注</button>
+				<button type="button" class="reset" aria-label="重置专注计时" title="重置">↺</button>
+			</div>
+			<i aria-hidden="true"></i>
+		</div>
+		<div class="read" data-tint="#8da8bd">
+			<small>03 / READING</small>
+			<a class="story" href={links[0] || "/archive/"} data-links={JSON.stringify(links)} data-cursor="READ ↗">{links.length ? "随机一篇" : "进入星库"} ↗</a>
+			<a class="index" href="/archive/selected/">文章图录 · {String(links.length).padStart(2,"0")} →</a>
+		</div>
+	</div>
+</aside>
+<style>
+	.folio-tools {min-width:0; border:1px solid var(--f-line-strong);background:var(--f-panel);backdrop-filter:blur(15px);color:var(--f-ink);font:13px var(--f-sans)}
+	.radio,.pair {display:grid;align-items:center}
+	.radio {grid-template-columns:34% 1fr;gap:6%;padding:18px 6%;border-bottom:1px solid var(--f-line-strong)}
+	svg {width:100%;max-width:140px;color:var(--f-muted)}
+	.disc {transform-origin:center;animation:spin 24s linear infinite}
+	@keyframes spin {to{transform:rotate(360deg)}}
+	@media(prefers-reduced-motion:reduce){.disc{animation:none}}
+	small {display:block;font:11px var(--f-mono);letter-spacing:.1em;color:var(--f-muted)}
+	.radio small,.stations a:first-child,.tune span {color:var(--f-amber)}
+	.tune,.story {display:block;font:600 clamp(22px,2vw,30px)/1.35 var(--f-cn-serif);padding:7px 0}
+	.tune span {font:18px var(--f-mono);margin-left:5px}
+	.stations,.controls {display:flex;align-items:center;gap:14px}
+	.stations a,.controls button,.index {display:inline-flex;align-items:center;min-height:32px;font-size:12px;color:var(--f-body)}
+	.pair {grid-template-columns:1fr 1fr;align-items:stretch}
+	.pair>div {padding:18px 12% 12px;position:relative}
+	.focus {border-right:1px solid var(--f-line-strong)}
+	.focus i {position:absolute;bottom:0;left:0;width:var(--elapsed,0%);height:2px;background:var(--f-amber)}
+	.controls {justify-content:space-between}
+	.controls .reset {font-size:19px;justify-content:center;width:32px}
+	time,.story {display:flex;align-items:center;height:48px;white-space:nowrap}
+	time {font:28px var(--f-mono);letter-spacing:.04em}
+	.story {font-size:clamp(17px,1.5vw,21px)}
+	a:hover,button:hover {color:var(--f-amber);text-decoration:underline;text-underline-offset:4px}
+	@media(max-width:420px),(min-width:961px) and (max-width:1120px) {
+		.radio {padding:14px 4%;gap:4%;grid-template-columns:30% 1fr}
+		.stations {gap:9px}
+		.stations a {font-size:11px}
+		.pair>div {padding:14px 9% 9px}
+		.controls {gap:3px}
+	}
+</style>
+<script>
+	function initTools() {
+		const root = document.querySelector<HTMLElement>(".folio-tools");
+		if (!root || root.dataset.ready) return;
+		root.dataset.ready = "1";
+		const story = root.querySelector<HTMLAnchorElement>(".story")!;
+		const links: string[] = JSON.parse(story.dataset.links || "[]");
+		if (links.length) story.href = links[Math.floor(Math.random()*links.length)];
+		try {
+			const last = JSON.parse(localStorage.getItem("statur-last-read") || "null");
+			const match = links.find(url => new URL(url, location.href).pathname === last?.url);
+			if (match && last.pct > 8 && last.pct < 88) {
+				story.href = match + "#resume-" + Math.round(last.pct);
+				story.textContent = "继续阅读 ↗";
+				story.title = last.title + " · " + last.pct + "%";
+			}
+		} catch {}
+
+		const key = "statur-focus";
+		const duration = 25*60;
+		let remaining = duration;
+		let deadline = 0;
+		let interval = 0;
+		const start = root.querySelector<HTMLButtonElement>(".start")!;
+		const time = root.querySelector("time")!;
+		try {
+			const saved = JSON.parse(sessionStorage.getItem(key) || "null");
+			if (saved && Number.isFinite(saved.deadline) && Number.isFinite(saved.remaining)) {
+				({ deadline, remaining } = saved);
+			}
+		} catch {}
+		function save() {
+			try {sessionStorage.setItem(key, JSON.stringify({deadline,remaining}));} catch {}
+		}
+		function render() {
+			if (deadline) remaining = Math.max(0, Math.ceil((deadline-Date.now())/1000));
+			if (!remaining) {deadline = 0; save();}
+			if (!deadline) {clearInterval(interval); interval = 0;}
+			else if (!interval) interval = window.setInterval(render, 500);
+			time.textContent = [Math.floor(remaining/60),remaining%60].map(n=>String(n).padStart(2,"0")).join(":");
+			start.textContent = deadline ? "暂停专注" : !remaining ? "已完成 · 再来一次" : remaining === duration ? "开始专注" : "继续专注";
+			time.parentElement?.style.setProperty("--elapsed", (1-remaining/duration)*100+"%");
+		}
+		start.onclick = () => {
+			if (deadline) {render(); deadline = 0;}
+			else deadline = Date.now() + (remaining || duration)*1000;
+			save(); render();
+		};
+		root.querySelector<HTMLButtonElement>(".reset")!.onclick = () => {
+			deadline = 0; remaining = duration; save(); render();
+		};
+		render();
+		document.addEventListener("astro:before-swap", () => clearInterval(interval), {once:true});
+	}
+	document.addEventListener("astro:page-load", initTools);
+</script>
