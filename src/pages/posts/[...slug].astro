@@ -61,6 +61,7 @@ const minutes = getPostMinutes(entry.body);
 		data-pagefind-body={password ? undefined : ""}
 		data-post-slug={slug}
 		data-post-title={title}
+		data-post-minutes={minutes}
 	>
 		<KatexManager />
 
@@ -109,12 +110,24 @@ const minutes = getPostMinutes(entry.body);
 
 		{cover && (
 			<figure class="f-cover-fig f-rise f-d1">
-				<img class="f-reader-cover f-chamfer-sm" src={cover} alt={title} />
+				<img
+					class="f-reader-cover f-chamfer-sm"
+					src={cover}
+					alt={title}
+					data-lightbox-cap={`FIG. ${String(index).padStart(2, "0")} // ${title}`}
+					data-cursor="ZOOM  +"
+				/>
 				<figcaption class="f-cover-cap f-mono">
 					<span>FIG. {String(index).padStart(2, "0")} // {title}</span>
-					<a href={cover} target="_blank" rel="noopener" data-cursor="VIEW  ↗">
-						VIEW ORIGINAL ↗
-					</a>
+					<button
+						type="button"
+						class="f-cap-zoom"
+						data-lightbox-trigger={cover}
+						data-lightbox-cap={`FIG. ${String(index).padStart(2, "0")} // ${title}`}
+						data-cursor="ZOOM  +"
+					>
+						FULLSCREEN ↗
+					</button>
 				</figcaption>
 			</figure>
 		)}
@@ -148,32 +161,43 @@ const minutes = getPostMinutes(entry.body);
 					</div>
 				)}
 
-				{(nextSlug || prevSlug) && (
-					<nav class="f-neighbors" aria-label="相邻文章">
-						{nextSlug && (
-							<a href={getPostUrlBySlug(nextSlug)} data-cursor="PREV  ←">
-								<small>← PREVIOUS / 上一篇</small>
-								<strong>{nextTitle}</strong>
-							</a>
-						)}
-						{prevSlug && (
-							<a
-								href={getPostUrlBySlug(prevSlug)}
-								class="is-next"
-								data-cursor="NEXT  →"
-							>
-								<small>NEXT / 下一篇 →</small>
-								<strong>{prevTitle}</strong>
-							</a>
-						)}
-					</nav>
-				)}
+				<nav class="f-neighbors" aria-label="相邻文章">
+					{nextSlug ? (
+						<a href={getPostUrlBySlug(nextSlug)} data-cursor="PREV  ←">
+							<small>← PREVIOUS / 上一篇</small>
+							<strong>{nextTitle}</strong>
+						</a>
+					) : (
+						<a href="/archive/" data-cursor="ARCHIVE  ←">
+							<small>← ARCHIVE / 内部星库</small>
+							<strong>浏览全部文章归档</strong>
+						</a>
+					)}
+					{prevSlug ? (
+						<a
+							href={getPostUrlBySlug(prevSlug)}
+							class="is-next"
+							data-cursor="NEXT  →"
+						>
+							<small>NEXT / 下一篇 →</small>
+							<strong>{prevTitle}</strong>
+						</a>
+					) : (
+						<a href="/observatory/" class="is-next" data-cursor="ATLAS  ↗">
+							<small>OBSERVATORY / 星穹观测台 →</small>
+							<strong>返回 3D 空间观测台</strong>
+						</a>
+					)}
+				</nav>
 			</div>
 
 			<aside id="f-toc-wrap" class="f-toc" aria-label="文章目录">
 				<div class="f-toc-title">
 					<span>CONTENTS / 目录</span>
 					<span id="f-toc-pct">00%</span>
+				</div>
+				<div id="f-toc-rem" class="f-mono" style="font-size: 11px; color: var(--f-muted); margin-bottom: 12px;">
+					约剩 {minutes} 分钟
 				</div>
 				<nav id="f-toc-list" class="f-toc-list"></nav>
 				<button id="f-top-btn" type="button" class="f-top-btn" data-cursor="TOP  ↑">
@@ -211,8 +235,14 @@ const minutes = getPostMinutes(entry.body);
 		font-size: 11px;
 		color: var(--f-muted);
 	}
-	.f-cover-cap a:hover {
+	.f-cover-cap a:hover,
+	.f-cap-zoom:hover {
 		color: var(--f-amber);
+	}
+	.f-cap-zoom {
+		font: 11px var(--f-mono);
+		color: var(--f-muted);
+		transition: color 180ms ease;
 	}
 	.f-top-btn {
 		margin-top: 20px;
@@ -348,6 +378,8 @@ const minutes = getPostMinutes(entry.body);
 
 		const slug = articleEl.dataset.postSlug || "";
 		const postTitle = articleEl.dataset.postTitle || "";
+		const totalMins = Math.max(1, Number(articleEl.dataset.postMinutes || 1));
+		const tocRem = document.querySelector<HTMLElement>("#f-toc-rem");
 
 		const resume = /^#resume-([1-9]\d?)$/.exec(location.hash);
 		if (resume) {
@@ -374,6 +406,10 @@ const minutes = getPostMinutes(entry.body);
 
 			if (tocList) tocList.style.setProperty("--beam-pct", `${pct}%`);
 			if (tocPct) tocPct.textContent = `${String(pct).padStart(2, "0")}%`;
+			if (tocRem) {
+				const left = Math.ceil(totalMins * (1 - ratio));
+				tocRem.textContent = pct >= 95 ? "已读至文末 ✓" : `约剩 ${Math.max(1, left)} 分钟`;
+			}
 
 			let currentIdx = 0;
 			tocLinks.forEach((item, idx) => {

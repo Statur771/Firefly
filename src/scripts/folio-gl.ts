@@ -18,6 +18,8 @@ export interface FolioGLController {
 	eclipse: (x: number, y: number, day: boolean) => void;
 	setCam: (cam: [number, number, number]) => void;
 	setFluid: (strength: number) => void;
+	setScroll: (ratio: number) => void;
+	addOrbit: (dx: number, dy: number) => void;
 	project3D: (pos3: [number, number, number]) => [number, number];
 }
 
@@ -35,13 +37,13 @@ interface ScenePreset {
 }
 
 const PRESETS: Record<SceneKey, ScenePreset> = {
-	home: { rib: 0.28, fluid: 0.42, dim: 1.0, cam: [0, 0, 4.7] },
-	observatory: { rib: 0.92, fluid: 1.45, dim: 1.08, cam: [-0.28, 0, 4.15] },
+	home: { rib: 0.28, fluid: 0.38, dim: 1.0, cam: [0, 0, 4.7] },
+	observatory: { rib: 0.92, fluid: 0.78, dim: 1.08, cam: [-0.28, 0, 4.15] },
 	post: { rib: 0.12, fluid: 0.08, dim: 0.22, cam: [0, 0.35, 6.4] },
 	archive: { rib: 0.2, fluid: 0.22, dim: 0.68, cam: [-0.45, 0, 5.1] },
-	taxonomy: { rib: 0.36, fluid: 0.55, dim: 1.02, cam: [0, 0, 4.8] },
-	about: { rib: 0.52, fluid: 0.48, dim: 0.94, cam: [0, 0, 4.3] },
-	error: { rib: 0.44, fluid: 0.9, dim: 0.96, cam: [0.22, 0, 4.65] },
+	taxonomy: { rib: 0.36, fluid: 0.48, dim: 1.02, cam: [0, 0, 4.8] },
+	about: { rib: 0.52, fluid: 0.44, dim: 0.94, cam: [0, 0, 4.3] },
+	error: { rib: 0.44, fluid: 0.65, dim: 0.96, cam: [0.22, 0, 4.65] },
 };
 
 function hexToRgb01(hex: string): [number, number, number] {
@@ -320,6 +322,8 @@ uniform vec2 uRes;
 uniform vec2 uMouseNDC;
 uniform vec2 uMouseVel;
 uniform vec3 uCam;
+uniform vec2 uOrbit;
+uniform float uScroll;
 uniform float uFluid;
 uniform float uDpr;
 uniform vec4 uPlate; // viewport centre, scale and blend
@@ -349,13 +353,14 @@ void main() {
 	pos.xz = rot(arc * (0.55 + aRand.y * 0.65)) * pos.xz;
 	pos.y += arc * (aRand.z - 0.5) * 0.38;
 
-	float angY = uTime * 0.13 + uMouseNDC.x * 0.26;
-	float angX = uMouseNDC.y * 0.18;
+	float angY = uTime * 0.13 + uMouseNDC.x * 0.26 + uOrbit.x + uScroll * 0.48;
+	float angX = uMouseNDC.y * 0.18 + uOrbit.y;
 	pos.xz = rot(angY) * pos.xz;
 	pos.yz = rot(angX) * pos.yz;
 	pos.y += sin(uTime * 0.65 + aRand.x * 6.2831) * 0.024;
 
-	vec3 viewPos = pos - uCam;
+	vec3 camPos = uCam + vec3(0.0, -uScroll * 0.28, uScroll * 0.72);
+	vec3 viewPos = pos - camPos;
 	float fov = 1.65;
 	float aspect = uRes.x / max(uRes.y, 1.0);
 	float zSafe = min(-0.6, viewPos.z);
@@ -509,6 +514,10 @@ if (canvas && !window.__folioGL) {
 		targetDim: preset.dim,
 		cam: [...preset.cam] as [number, number, number],
 		targetCam: [...preset.cam] as [number, number, number],
+		orbit: [0, 0] as [number, number],
+		targetOrbit: [0, 0] as [number, number],
+		scroll: 0,
+		targetScroll: 0,
 		morph: 1,
 		mx: 0.5,
 		my: 0.5,
@@ -526,8 +535,12 @@ if (canvas && !window.__folioGL) {
 		null;
 
 	const project3D = (pos3: [number, number, number]): [number, number] => {
-		const angY = state.t * 0.13 + (state.smx * 2 - 1) * 0.26;
-		const angX = (1 - state.smy * 2) * 0.18;
+		const angY =
+			state.t * 0.13 +
+			(state.smx * 2 - 1) * 0.26 +
+			state.orbit[0] +
+			state.scroll * 0.48;
+		const angX = (1 - state.smy * 2) * 0.18 + state.orbit[1];
 		const [x, y, z] = pos3;
 		const cy = Math.cos(angY);
 		const sy = Math.sin(angY);
@@ -539,8 +552,8 @@ if (canvas && !window.__folioGL) {
 		const z2 = y * sx + z1 * cx;
 
 		const vx = x1 - state.cam[0];
-		const vy = y2 - state.cam[1];
-		const vz = Math.min(-0.6, z2 - state.cam[2]);
+		const vy = y2 - (state.cam[1] - state.scroll * 0.28);
+		const vz = Math.min(-0.6, z2 - (state.cam[2] + state.scroll * 0.72));
 		const fov = 1.65;
 		const aspect = glW / Math.max(glH, 1);
 		const ndcX = (vx * fov) / (-vz * aspect);
@@ -562,6 +575,8 @@ if (canvas && !window.__folioGL) {
 			state.targetFluid = nextPreset.fluid;
 			state.targetDim = nextPreset.dim;
 			state.targetCam = [...nextPreset.cam];
+			state.targetOrbit = [0, 0];
+			state.targetScroll = 0;
 			if (tintHex) state.targetTint = hexToRgb01(tintHex);
 
 			if (nextScene !== activeScene) {
@@ -584,6 +599,16 @@ if (canvas && !window.__folioGL) {
 		},
 		setFluid(strength: number) {
 			state.targetFluid = strength;
+		},
+		setScroll(ratio: number) {
+			state.targetScroll = Math.min(1, Math.max(0, ratio));
+		},
+		addOrbit(dx: number, dy: number) {
+			state.targetOrbit[0] += dx;
+			state.targetOrbit[1] = Math.max(
+				-0.85,
+				Math.min(0.85, state.targetOrbit[1] + dy),
+			);
 		},
 		project3D,
 	};
@@ -664,6 +689,8 @@ if (canvas && !window.__folioGL) {
 			mouseNDC: gl.getUniformLocation(ptProg, "uMouseNDC"),
 			mouseVel: gl.getUniformLocation(ptProg, "uMouseVel"),
 			cam: gl.getUniformLocation(ptProg, "uCam"),
+			orbit: gl.getUniformLocation(ptProg, "uOrbit"),
+			scroll: gl.getUniformLocation(ptProg, "uScroll"),
 			fluid: gl.getUniformLocation(ptProg, "uFluid"),
 			dpr: gl.getUniformLocation(ptProg, "uDpr"),
 			tint: gl.getUniformLocation(ptProg, "uTint"),
@@ -765,6 +792,11 @@ if (canvas && !window.__folioGL) {
 				state.rib += (state.targetRib - state.rib) * k;
 				state.dim += (state.targetDim - state.dim) * k;
 				state.fluid += (state.targetFluid - state.fluid) * k;
+				state.orbit[0] +=
+					(state.targetOrbit[0] - state.orbit[0]) * (1 - Math.exp(-dt * 7.5));
+				state.orbit[1] +=
+					(state.targetOrbit[1] - state.orbit[1]) * (1 - Math.exp(-dt * 7.5));
+				state.scroll += (state.targetScroll - state.scroll) * k;
 				const follow = 1 - Math.exp(-dt * 7);
 				state.smx = reduced ? 0.5 : state.smx + (state.mx - state.smx) * follow;
 				state.smy = reduced ? 0.5 : state.smy + (state.my - state.smy) * follow;
@@ -824,6 +856,8 @@ if (canvas && !window.__folioGL) {
 				gl.uniform2f(ptLoc.mouseNDC, state.smx * 2 - 1, 1 - state.smy * 2);
 				gl.uniform2f(ptLoc.mouseVel, state.vx, state.vy);
 				gl.uniform3fv(ptLoc.cam, state.cam);
+				gl.uniform2fv(ptLoc.orbit, state.orbit);
+				gl.uniform1f(ptLoc.scroll, state.scroll);
 				gl.uniform1f(ptLoc.fluid, reduced ? 0 : state.fluid);
 				gl.uniform1f(ptLoc.dpr, dpr);
 				gl.uniform3fv(ptLoc.tint, state.tint);

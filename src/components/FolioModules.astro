@@ -1,146 +1,1399 @@
 ---
 import type { getSortedPosts } from "@/utils/content-utils";
 import { getPostUrlBySlug } from "@/utils/url-utils";
-import { mainland, international } from "../../music-sites.mjs";
 
-interface Props { posts: Awaited<ReturnType<typeof getSortedPosts>> }
-const links = Astro.props.posts.map(post => getPostUrlBySlug(post.id));
+interface Props {
+	posts: Awaited<ReturnType<typeof getSortedPosts>>;
+}
+
+const articles = Astro.props.posts.map((post, idx) => ({
+	url: getPostUrlBySlug(post.id),
+	title: post.data.title,
+	category: post.data.category || "日志",
+	code: String(idx + 1).padStart(2, "0"),
+}));
 ---
-<aside class="folio-tools f-rise f-d3" aria-label="首页工具">
-	<div class="radio" data-tint="#ddb788">
-		<svg viewBox="0 0 132 132" aria-hidden="true">
-			<defs>
-				<linearGradient id="shine" x2="1" y2="0.6">
-					<stop stop-color="#0a1016"/><stop offset=".32" stop-color="#39434b"/>
-					<stop offset=".52" stop-color="#0b1016"/><stop offset=".78" stop-color="#263137"/><stop offset="1" stop-color="#07090c"/>
-				</linearGradient>
-			</defs>
-			<circle cx="66" cy="66" r="64" fill="none" stroke="currentColor" stroke-dasharray="1 4"/>
-			<g class="disc">
-				<circle cx="66" cy="66" r="59" fill="url(#shine)" stroke="#929ca3"/>
-				{Array.from({length:16},(_,i)=><circle cx="66" cy="66" r={25+i*2} fill="none" stroke="#eef4ff" opacity={i % 5 === 0 ? 0.3 : 0.12} stroke-width=".7"/>)}
-				<circle cx="66" cy="66" r="21" fill="var(--f-amber)"/>
-				<path d="M46 66a20 20 0 0 1 40 0Z" fill="#fff" opacity=".25"/>
-				<circle cx="66" cy="66" r="4" fill="#14181b"/>
-				<path d="M60 78h12m-9 3h6" stroke="#16191e"/>
-			</g>
-			<path d="M121 12v44l-16 23" stroke="#10151a" stroke-width="5" fill="none"/>
-			<path d="M121 12v44l-16 23" stroke="#c6c8c4" stroke-width="3" fill="none"/>
-			<path d="M109 73l-8 12" stroke="#e4ac79" stroke-width="6"/>
-			<circle cx="121" cy="12" r="7" fill="#272e34" stroke="#c6c8c4"/>
-		</svg>
-		<div>
-			<small>01 / RADIO</small>
-			<a class="tune" href="/listen" target="_blank" rel="noopener noreferrer" data-astro-reload data-cursor="RADIO ↗" aria-label="GD 音乐台，按地区自动选站，在新标签页打开">GD 音乐台 <span>↗</span></a>
-			<div class="stations">
-				<a href="/listen" target="_blank" rel="noopener noreferrer" data-astro-reload>自动选站</a>
-				<a href={mainland} target="_blank" rel="noopener noreferrer">内地站</a>
-				<a href={international} target="_blank" rel="noopener noreferrer">国际站</a>
-			</div>
-		</div>
+<aside class="folio-dock f-rise f-d3" id="folio-dock" aria-label="首页星轨工作台">
+	<!-- Default Collapsed State: Ultra-Minimalist Orbital Telemetry Strip -->
+	<div class="dock-pill f-chamfer-sm" id="deck-dock-pill" data-tint="#ddb788">
+		<button
+			type="button"
+			class="dock-disc-btn"
+			data-deck-toggle-play
+			aria-label="播放或暂停音乐"
+			data-cursor="PLAY / PAUSE"
+		>
+			<svg viewBox="0 0 40 40" aria-hidden="true">
+				<defs>
+					<clipPath id="dock-mini-clip">
+						<circle cx="20" cy="20" r="8.5" />
+					</clipPath>
+				</defs>
+				<circle
+					cx="20"
+					cy="20"
+					r="18.5"
+					fill="none"
+					stroke="currentColor"
+					stroke-opacity="0.34"
+					stroke-dasharray="1.5 3.5"
+				/>
+				<g class="vinyl-disc">
+					<circle cx="20" cy="20" r="15.5" fill="#10151b" stroke="rgba(169,184,182,0.48)" stroke-width="0.8" />
+					<circle cx="20" cy="20" r="12" fill="none" stroke="#eef4ff" stroke-opacity="0.16" stroke-width="0.6" />
+					<circle cx="20" cy="20" r="8.5" fill="var(--f-amber)" />
+					<image
+						id="dock-mini-art"
+						href=""
+						x="11.5"
+						y="11.5"
+						width="17"
+						height="17"
+						preserveAspectRatio="xMidYMid slice"
+						clip-path="url(#dock-mini-clip)"
+						opacity="0"
+					/>
+					<circle cx="20" cy="20" r="2.2" fill="#0d1116" stroke="rgba(242,244,242,0.45)" stroke-width="0.6" />
+				</g>
+			</svg>
+			<span class="dock-disc-hover f-mono" aria-hidden="true">▶</span>
+		</button>
+
+		<button
+			type="button"
+			class="dock-expand-btn"
+			id="deck-open-btn"
+			aria-expanded="false"
+			aria-controls="folio-deck-drawer"
+			data-cursor="DECK  +"
+		>
+			<span class="dock-meta">
+				<span class="dock-kicker f-mono">
+					<i class="dock-dot" id="dock-dot" aria-hidden="true"></i>
+					<b id="dock-kicker-text">ORBITAL DECK</b>
+					<em class="dock-focus-pill" id="dock-focus-pill" hidden>25:00</em>
+				</span>
+				<strong class="dock-title" id="dock-title">电台 · 专注 · 随读</strong>
+			</span>
+			<span class="dock-chev f-mono">
+				<span>展开</span>
+				<i aria-hidden="true">⌃</i>
+			</span>
+		</button>
 	</div>
-	<div class="pair">
-		<div class="focus" data-tint="#92bcac">
-			<small>02 / FOCUS</small>
-			<time role="timer">25:00</time>
-			<div class="controls">
-				<button type="button" class="start">开始专注</button>
-				<button type="button" class="reset" aria-label="重置专注计时" title="重置">↺</button>
+
+	<!-- Expanded State: Translucent Precision HUD Drawer (Unfolds Upward in Place) -->
+	<div
+		class="folio-deck f-chamfer-sm"
+		id="folio-deck-drawer"
+		role="region"
+		aria-label="星轨工作台面板"
+		aria-hidden="true"
+		inert
+	>
+		<!-- Top Architectural Telemetry Bar -->
+		<div class="deck-bar f-mono">
+			<span>ORBITAL DECK // 01–03</span>
+			<div class="deck-bar-right">
+				<span class="deck-state" id="deck-state">
+					<i aria-hidden="true"></i>
+					<b id="deck-state-text">STANDBY</b>
+				</span>
+				<button
+					type="button"
+					class="deck-collapse-btn f-mono"
+					id="deck-close-btn"
+					aria-label="收起工作台"
+					data-cursor="FOLD  −"
+				>
+					收起 ⌄
+				</button>
 			</div>
-			<i aria-hidden="true"></i>
 		</div>
-		<div class="read" data-tint="#8da8bd">
-			<small>03 / READING</small>
-			<a class="story" href={links[0] || "/archive/"} data-links={JSON.stringify(links)} data-cursor="READ ↗">{links.length ? "随机一篇" : "进入星库"} ↗</a>
-			<a class="index" href="/archive/selected/">文章图录 · {String(links.length).padStart(2,"0")} →</a>
+
+		<!-- 01 / KINETIC VINYL RADIO & IN-SITE SEARCH -->
+		<div class="deck-radio" data-tint="#ddb788">
+			<button
+				type="button"
+				class="vinyl-btn"
+				data-deck-toggle-play
+				aria-label="播放或暂停音乐"
+				data-cursor="PLAY / PAUSE"
+			>
+				<svg viewBox="0 0 136 136" aria-hidden="true">
+					<defs>
+						<linearGradient id="vinyl-sheen" x1="0" y1="0" x2="1" y2="0.85">
+							<stop offset="0%" stop-color="#0b1015" />
+							<stop offset="30%" stop-color="#2c353d" />
+							<stop offset="50%" stop-color="#0a0e13" />
+							<stop offset="76%" stop-color="#232c34" />
+							<stop offset="100%" stop-color="#070a0d" />
+						</linearGradient>
+						<clipPath id="vinyl-label-clip">
+							<circle cx="64" cy="68" r="21" />
+						</clipPath>
+					</defs>
+					<!-- Calibrated Outer Strobe Ring -->
+					<circle
+						cx="64"
+						cy="68"
+						r="60"
+						fill="none"
+						stroke="currentColor"
+						stroke-opacity="0.32"
+						stroke-dasharray="1.5 4.5"
+					/>
+					<!-- Rotating Vinyl Platter -->
+					<g class="vinyl-disc">
+						<circle cx="64" cy="68" r="55" fill="url(#vinyl-sheen)" stroke="rgba(169,184,182,0.45)" stroke-width="1" />
+						{Array.from({ length: 14 }, (_, i) => (
+							<circle
+								cx="64"
+								cy="68"
+								r={25 + i * 2.1}
+								fill="none"
+								stroke="#eef4ff"
+								opacity={i % 4 === 0 ? 0.24 : 0.09}
+								stroke-width="0.65"
+							/>
+						))}
+						<!-- Warm Amber Center Label (Default) -->
+						<circle cx="64" cy="68" r="21" fill="var(--f-amber)" />
+						<path d="M44 68a20 20 0 0 1 40 0Z" fill="#fff" opacity="0.22" />
+						<circle cx="64" cy="68" r="15" fill="none" stroke="#11161b" stroke-opacity="0.32" stroke-width="0.8" />
+						<!-- Live Online Album Cover Spinning Inside Vinyl Label -->
+						<image
+							id="deck-vinyl-art"
+							href=""
+							x="43"
+							y="47"
+							width="42"
+							height="42"
+							preserveAspectRatio="xMidYMid slice"
+							clip-path="url(#vinyl-label-clip)"
+							opacity="0"
+						/>
+						<!-- Spindle Hole -->
+						<circle cx="64" cy="68" r="4.2" fill="#0d1116" stroke="rgba(242,244,242,0.45)" stroke-width="0.8" />
+					</g>
+
+					<!-- Pivoted Tonearm (Swings smoothly onto vinyl when playing) -->
+					<g class="vinyl-arm">
+						<circle cx="118" cy="22" r="8" fill="#1b2228" stroke="rgba(220,228,226,0.55)" stroke-width="1.2" />
+						<circle cx="118" cy="22" r="3" fill="var(--f-amber)" />
+						<path d="M118 22V66L101 89" stroke="#0c1015" stroke-width="5" fill="none" stroke-linecap="square" />
+						<path d="M118 22V66L101 89" stroke="#cfd6d4" stroke-width="2.4" fill="none" stroke-linecap="square" />
+						<path d="M105 83L97 94" stroke="var(--f-amber)" stroke-width="5.2" stroke-linecap="butt" />
+					</g>
+				</svg>
+			</button>
+
+			<div class="radio-col">
+				<div class="radio-top">
+					<span class="mod-kicker f-mono" id="home-radio-kicker">01 // RADIO</span>
+					<div class="radio-mini-acts f-mono">
+						<button
+							type="button"
+							id="deck-play-btn"
+							class="micro-pill"
+							data-deck-toggle-play
+							data-cursor="PLAY"
+						>
+							▶ 播放
+						</button>
+						<button
+							type="button"
+							class="micro-pill is-ghost"
+							data-open-music
+							data-music-tab="featured"
+							data-cursor="DECK ♪"
+						>
+							精选频道
+						</button>
+					</div>
+				</div>
+
+				<button
+					type="button"
+					class="radio-title"
+					id="home-radio-title"
+					data-open-music
+					data-music-tab="featured"
+					data-cursor="MUSIC ♪"
+				>
+					独立 · Lo-Fi 电台
+				</button>
+				<div class="radio-sub" id="home-radio-sub">
+					100% 免费完整音轨 · 支持中英站内搜歌
+				</div>
+
+				<form id="home-radio-form" class="radio-search" autocomplete="off">
+					<input
+						id="home-radio-input"
+						type="text"
+						placeholder="搜风格或歌名，如 lofi · piano · 告五人…"
+						aria-label="在站内搜索音乐"
+					/>
+					<button type="submit" class="f-mono" aria-label="搜索歌曲" data-cursor="SEARCH">
+						SEARCH ↵
+					</button>
+				</form>
+
+				<div class="radio-links f-mono">
+					<button type="button" data-open-music data-music-tab="featured" data-music-channel="lofi">Lo-Fi 专注</button>
+					<button type="button" data-open-music data-music-tab="featured" data-music-channel="ambient">深空氛围</button>
+					<button type="button" data-open-music data-music-tab="featured" data-music-channel="piano">钢琴纯音</button>
+					<a href="/listen" target="_blank" rel="noopener noreferrer" data-astro-reload>GD 外站 ↗</a>
+				</div>
+			</div>
+		</div>
+
+		<!-- 02 / FOCUS TIMER + 03 / CURATED READING -->
+		<div class="deck-pair">
+			<div class="deck-cell deck-focus" data-tint="#92bcac">
+				<div class="cell-head">
+					<span class="mod-kicker f-mono">02 // FOCUS</span>
+					<div class="focus-presets f-mono" role="group" aria-label="专注时长预设">
+						<button type="button" data-focus-min="15" aria-pressed="false">15m</button>
+						<button type="button" data-focus-min="25" aria-pressed="true">25m</button>
+						<button type="button" data-focus-min="45" aria-pressed="false">45m</button>
+					</div>
+				</div>
+
+				<time id="deck-focus-time" role="timer">25:00</time>
+
+				<div class="cell-foot">
+					<button type="button" class="focus-toggle f-mono" id="deck-focus-start" data-cursor="TIMER">
+						▶ 开始专注
+					</button>
+					<button
+						type="button"
+						class="icon-btn f-mono"
+						id="deck-focus-reset"
+						aria-label="重置专注计时"
+						title="重置计时"
+						data-cursor="RESET"
+					>
+						↺
+					</button>
+				</div>
+				<i class="focus-beam" aria-hidden="true"></i>
+			</div>
+
+			<div class="deck-cell deck-read" data-tint="#8da8bd">
+				<div class="cell-head">
+					<span class="mod-kicker f-mono" id="deck-read-kicker">
+						03 // {articles[0]?.category || "READING"}
+					</span>
+					<button
+						type="button"
+						class="icon-btn f-mono"
+						id="deck-read-shuffle"
+						aria-label="换一篇推荐文章"
+						title="随机换一篇"
+						data-cursor="SHUFFLE"
+					>
+						↻
+					</button>
+				</div>
+
+				<a
+					class="read-story"
+					id="deck-read-link"
+					href={articles[0]?.url || "/archive/"}
+					data-articles={JSON.stringify(articles)}
+					data-cursor="READ ↗"
+				>
+					<strong id="deck-read-title">{articles[0]?.title || "进入内部星库"}</strong>
+					<span class="read-arrow f-mono">↗</span>
+				</a>
+
+				<div class="cell-foot">
+					<a class="read-index f-mono" href="/archive/selected/" data-cursor="INDEX →">
+						全部图录 · {String(articles.length).padStart(2, "0")} →
+					</a>
+				</div>
+			</div>
 		</div>
 	</div>
 </aside>
+
 <style>
-	.folio-tools {min-width:0; border:1px solid var(--f-line-strong);background:var(--f-panel);backdrop-filter:blur(15px);color:var(--f-ink);font:13px var(--f-sans)}
-	.radio,.pair {display:grid;align-items:center}
-	.radio {grid-template-columns:34% 1fr;gap:6%;padding:18px 6%;border-bottom:1px solid var(--f-line-strong)}
-	svg {width:100%;max-width:140px;color:var(--f-muted)}
-	.disc {transform-origin:center;animation:spin 24s linear infinite}
-	@keyframes spin {to{transform:rotate(360deg)}}
-	@media(prefers-reduced-motion:reduce){.disc{animation:none}}
-	small {display:block;font:11px var(--f-mono);letter-spacing:.1em;color:var(--f-muted)}
-	.radio small,.stations a:first-child,.tune span {color:var(--f-amber)}
-	.tune,.story {display:block;font:600 clamp(22px,2vw,30px)/1.35 var(--f-cn-serif);padding:7px 0}
-	.tune span {font:18px var(--f-mono);margin-left:5px}
-	.stations,.controls {display:flex;align-items:center;gap:14px}
-	.stations a,.controls button,.index {display:inline-flex;align-items:center;min-height:32px;font-size:12px;color:var(--f-body)}
-	.pair {grid-template-columns:1fr 1fr;align-items:stretch}
-	.pair>div {padding:18px 12% 12px;position:relative}
-	.focus {border-right:1px solid var(--f-line-strong)}
-	.focus i {position:absolute;bottom:0;left:0;width:var(--elapsed,0%);height:2px;background:var(--f-amber)}
-	.controls {justify-content:space-between}
-	.controls .reset {font-size:19px;justify-content:center;width:32px}
-	time,.story {display:flex;align-items:center;height:48px;white-space:nowrap}
-	time {font:28px var(--f-mono);letter-spacing:.04em}
-	.story {font-size:clamp(17px,1.5vw,21px)}
-	a:hover,button:hover {color:var(--f-amber);text-decoration:underline;text-underline-offset:4px}
-	@media(max-width:420px),(min-width:961px) and (max-width:1120px) {
-		.radio {padding:14px 4%;gap:4%;grid-template-columns:30% 1fr}
-		.stations {gap:9px}
-		.stations a {font-size:11px}
-		.pair>div {padding:14px 9% 9px}
-		.controls {gap:3px}
+	/* Root Anchor: Sits unobtrusively at bottom-right so the 3D starfield breathes freely */
+	.folio-dock {
+		position: relative;
+		justify-self: end;
+		align-self: end;
+		width: 100%;
+		max-width: 452px;
+		min-height: 54px;
+		display: flex;
+		justify-content: flex-end;
+		align-items: flex-end;
+		z-index: 6;
+	}
+
+	/* =====================================================================
+	   COLLAPSED ORBITAL TELEMETRY STRIP (Default State)
+	   ===================================================================== */
+	.dock-pill {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 11px;
+		width: max-content;
+		min-width: 286px;
+		max-width: 100%;
+		padding: 7px 14px 7px 9px;
+		border: 1px solid var(--f-line-strong);
+		background: color-mix(in srgb, var(--f-panel) 74%, transparent);
+		backdrop-filter: blur(18px);
+		-webkit-backdrop-filter: blur(18px);
+		color: var(--f-ink);
+		transition:
+			opacity 240ms var(--f-ease),
+			transform 280ms var(--f-ease),
+			border-color 220ms ease,
+			background-color 220ms ease;
+	}
+	.dock-pill:hover {
+		border-color: color-mix(in srgb, var(--f-amber) 55%, var(--f-line-strong));
+		background: color-mix(in srgb, var(--f-panel) 88%, transparent);
+	}
+	.folio-dock.is-open .dock-pill {
+		opacity: 0;
+		transform: translateY(6px) scale(0.97);
+		pointer-events: none;
+	}
+
+	.dock-disc-btn {
+		position: relative;
+		width: 36px;
+		height: 36px;
+		padding: 0;
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		color: var(--f-muted);
+		transition: transform 220ms var(--f-ease);
+	}
+	.dock-disc-btn:hover {
+		transform: scale(1.06);
+	}
+	.dock-disc-btn svg {
+		width: 36px;
+		height: 36px;
+	}
+	.dock-disc-hover {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		font-size: 9px;
+		color: var(--f-ink);
+		background: color-mix(in srgb, var(--f-bg) 56%, transparent);
+		border-radius: 50%;
+		opacity: 0;
+		transition: opacity 180ms ease;
+	}
+	.dock-disc-btn:hover .dock-disc-hover {
+		opacity: 1;
+	}
+
+	.dock-expand-btn {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 14px;
+		text-align: left;
+		padding: 1px 0;
+	}
+	.dock-meta {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.dock-kicker {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 9.5px;
+		letter-spacing: 0.13em;
+		color: var(--f-muted);
+	}
+	.dock-dot {
+		width: 5px;
+		height: 5px;
+		border-radius: 50%;
+		background: var(--f-line-strong);
+		transition: background-color 220ms ease, box-shadow 220ms ease;
+	}
+	.dock-dot.is-live {
+		background: var(--f-amber);
+		box-shadow: 0 0 8px var(--f-amber);
+	}
+	.dock-kicker b {
+		font-weight: 600;
+	}
+	.dock-focus-pill {
+		font-style: normal;
+		padding: 0 5px;
+		border: 1px solid color-mix(in srgb, var(--f-mint) 55%, transparent);
+		color: var(--f-mint);
+		font-size: 9px;
+		letter-spacing: 0.06em;
+	}
+	.dock-title {
+		font: 600 13px/1.25 var(--f-cn-serif);
+		color: var(--f-ink);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		max-width: 186px;
+		transition: color 180ms ease;
+	}
+	.dock-expand-btn:hover .dock-title {
+		color: var(--f-amber);
+	}
+
+	.dock-chev {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding-left: 12px;
+		border-left: 1px solid var(--f-line);
+		font-size: 10.5px;
+		color: var(--f-muted);
+		white-space: nowrap;
+		transition: color 180ms ease;
+	}
+	.dock-chev i {
+		font-style: normal;
+		font-size: 12px;
+		transition: transform 220ms var(--f-ease);
+	}
+	.dock-expand-btn:hover .dock-chev {
+		color: var(--f-amber);
+	}
+	.dock-expand-btn:hover .dock-chev i {
+		transform: translateY(-2px);
+	}
+
+	/* =====================================================================
+	   EXPANDED PRECISION HUD DRAWER (Unfolds Upward in Place)
+	   ===================================================================== */
+	.folio-deck {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		width: 100%;
+		min-width: 0;
+		border: 1px solid var(--f-line-strong);
+		background: color-mix(in srgb, var(--f-panel) 84%, transparent);
+		backdrop-filter: blur(22px);
+		-webkit-backdrop-filter: blur(22px);
+		box-shadow: 0 24px 64px rgba(0, 0, 0, 0.34);
+		color: var(--f-ink);
+		overflow: hidden;
+		opacity: 0;
+		transform: translateY(14px) scale(0.985);
+		transform-origin: bottom right;
+		visibility: hidden;
+		pointer-events: none;
+		transition:
+			opacity 260ms var(--f-ease),
+			transform 320ms var(--f-ease),
+			visibility 0s linear 260ms;
+	}
+	.folio-dock.is-open .folio-deck {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+		visibility: visible;
+		pointer-events: auto;
+		transition:
+			opacity 280ms var(--f-ease),
+			transform 340ms var(--f-ease),
+			visibility 0s linear 0s;
+	}
+	.folio-deck::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(
+			320px circle at var(--mx, 50%) var(--my, 50%),
+			color-mix(in srgb, var(--f-nav-tint) 14%, transparent),
+			transparent 70%
+		);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 280ms ease;
+	}
+	.folio-deck:hover::before {
+		opacity: 1;
+	}
+	.folio-deck > * {
+		position: relative;
+		z-index: 1;
+	}
+
+	.deck-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		padding: 8px 14px 8px 18px;
+		border-bottom: 1px solid var(--f-line);
+		background: color-mix(in srgb, var(--f-surface) 56%, transparent);
+		font-size: 10px;
+		color: var(--f-muted);
+	}
+	.deck-bar-right {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.deck-state {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--f-muted);
+	}
+	.deck-state i {
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--f-line-strong);
+		transition: background-color 240ms ease, box-shadow 240ms ease;
+	}
+	.deck-state.is-live {
+		color: var(--f-amber);
+	}
+	.deck-state.is-live i {
+		background: var(--f-amber);
+		box-shadow: 0 0 8px var(--f-amber);
+	}
+	.deck-state b {
+		font-weight: 600;
+	}
+	.deck-collapse-btn {
+		padding: 2px 8px;
+		border: 1px solid var(--f-line);
+		background: var(--f-glass);
+		font-size: 10px;
+		color: var(--f-muted);
+		transition: border-color 180ms ease, color 180ms ease;
+	}
+	.deck-collapse-btn:hover {
+		border-color: var(--f-amber);
+		color: var(--f-amber);
+	}
+
+	/* 01 / RADIO */
+	.deck-radio {
+		display: grid;
+		grid-template-columns: 118px minmax(0, 1fr);
+		align-items: center;
+		gap: 18px;
+		padding: 17px 18px;
+		border-bottom: 1px solid var(--f-line);
+	}
+	.vinyl-btn {
+		display: block;
+		width: 100%;
+		padding: 0;
+		transition: transform 240ms var(--f-ease);
+	}
+	.vinyl-btn:hover {
+		transform: scale(1.035);
+	}
+	.vinyl-btn svg {
+		width: 100%;
+		max-width: 118px;
+		color: var(--f-muted);
+		margin: 0 auto;
+	}
+	.vinyl-disc {
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: deck-spin 18s linear infinite;
+		animation-play-state: paused;
+	}
+	:global(html.audio-on) .vinyl-disc {
+		animation-play-state: running;
+	}
+	.vinyl-arm {
+		transform-origin: 118px 22px;
+		transform: rotate(-18deg);
+		transition: transform 620ms cubic-bezier(0.22, 0.61, 0.36, 1);
+	}
+	:global(html.audio-on) .vinyl-arm {
+		transform: rotate(0deg);
+	}
+	@keyframes deck-spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.vinyl-disc {
+			animation: none;
+		}
+		.vinyl-arm,
+		.folio-deck,
+		.dock-pill {
+			transition: none;
+		}
+	}
+
+	.radio-col {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 5px;
+	}
+	.radio-top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+	.mod-kicker {
+		font-size: 10px;
+		color: var(--f-muted);
+		letter-spacing: 0.11em;
+	}
+	.deck-radio .mod-kicker {
+		color: var(--f-amber);
+	}
+	.radio-mini-acts {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.micro-pill {
+		padding: 3px 8px;
+		border: 1px solid var(--f-line-strong);
+		background: var(--f-glass);
+		font-size: 10px;
+		color: var(--f-ink);
+		transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+	}
+	.micro-pill:hover {
+		border-color: var(--f-amber);
+		color: var(--f-amber);
+	}
+	:global(html.audio-on) #deck-play-btn {
+		border-color: var(--f-amber);
+		background: var(--f-knock-bg);
+		color: var(--f-knock-ink);
+	}
+	.micro-pill.is-ghost {
+		color: var(--f-muted);
+	}
+
+	.radio-title {
+		display: block;
+		text-align: left;
+		font: 700 clamp(18px, 1.7vw, 22px)/1.3 var(--f-cn-serif);
+		color: var(--f-ink);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		transition: color 180ms ease;
+	}
+	.radio-title:hover {
+		color: var(--f-amber);
+	}
+	.radio-sub {
+		font: 11.5px/1.4 var(--f-sans);
+		color: var(--f-muted);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.radio-search {
+		display: flex;
+		align-items: stretch;
+		margin-top: 5px;
+		border: 1px solid var(--f-line-strong);
+		background: color-mix(in srgb, var(--f-surface) 80%, transparent);
+		transition: border-color 180ms ease;
+	}
+	.radio-search:focus-within {
+		border-color: var(--f-amber);
+	}
+	.radio-search input {
+		flex: 1;
+		min-width: 0;
+		padding: 7px 10px;
+		font: 12px var(--f-sans);
+		color: var(--f-ink);
+		outline: none !important;
+	}
+	.radio-search input::placeholder {
+		color: var(--f-muted);
+	}
+	.radio-search button {
+		padding: 0 11px;
+		border-left: 1px solid var(--f-line);
+		font-size: 10px;
+		font-weight: 700;
+		color: var(--f-amber);
+		white-space: nowrap;
+		flex-shrink: 0;
+		transition: background-color 180ms ease, color 180ms ease;
+	}
+	.radio-search button:hover {
+		background: var(--f-amber);
+		color: var(--f-knock-ink);
+	}
+
+	.radio-links {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 11px;
+		margin-top: 4px;
+		font-size: 10.5px;
+		color: var(--f-muted);
+	}
+	.radio-links button:hover,
+	.radio-links a:hover {
+		color: var(--f-amber);
+	}
+
+	/* 02 / FOCUS + 03 / READING */
+	.deck-pair {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+	}
+	.deck-cell {
+		position: relative;
+		padding: 15px 18px 14px;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		gap: 10px;
+		min-width: 0;
+	}
+	.deck-focus {
+		border-right: 1px solid var(--f-line);
+	}
+	.cell-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+	.focus-presets {
+		display: inline-flex;
+		gap: 3px;
+	}
+	.focus-presets button {
+		padding: 2px 5px;
+		border: 1px solid transparent;
+		font-size: 10px;
+		color: var(--f-muted);
+		transition: border-color 160ms ease, color 160ms ease;
+	}
+	.focus-presets button[aria-pressed="true"],
+	.focus-presets button:hover {
+		border-color: var(--f-line-strong);
+		color: var(--f-ink);
+	}
+	.focus-presets button[aria-pressed="true"] {
+		border-color: var(--f-amber);
+		color: var(--f-amber);
+	}
+
+	#deck-focus-time {
+		font: 700 28px/1.1 var(--f-mono);
+		letter-spacing: 0.04em;
+		font-variant-numeric: tabular-nums;
+		color: var(--f-ink);
+		transition: color 220ms ease;
+	}
+	.deck-focus.is-running #deck-focus-time {
+		color: var(--f-mint);
+	}
+
+	.cell-foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+	.focus-toggle {
+		padding: 5px 10px;
+		border: 1px solid var(--f-line-strong);
+		background: var(--f-glass);
+		font-size: 10.5px;
+		color: var(--f-ink);
+		transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+	}
+	.focus-toggle:hover {
+		border-color: var(--f-amber);
+		color: var(--f-amber);
+	}
+	.deck-focus.is-running .focus-toggle {
+		border-color: var(--f-mint);
+		color: var(--f-mint);
+	}
+	.icon-btn {
+		width: 26px;
+		height: 26px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		border: 1px solid var(--f-line);
+		font-size: 13px;
+		color: var(--f-muted);
+		transition: border-color 160ms ease, color 160ms ease, transform 240ms var(--f-ease);
+	}
+	.icon-btn:hover {
+		border-color: var(--f-amber);
+		color: var(--f-amber);
+	}
+	.icon-btn:active {
+		transform: rotate(-120deg);
+	}
+	.focus-beam {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		height: 2px;
+		width: var(--elapsed, 0%);
+		background: linear-gradient(90deg, var(--f-mint), var(--f-amber));
+		transition: width 400ms linear;
+	}
+
+	.read-story {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 8px;
+		min-height: 44px;
+		transition: color 180ms ease;
+	}
+	.read-story strong {
+		font: 700 15px/1.45 var(--f-cn-serif);
+		color: var(--f-ink);
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+		transition: color 180ms ease;
+	}
+	.read-arrow {
+		font-size: 13px;
+		color: var(--f-muted);
+		flex-shrink: 0;
+		transition: transform 200ms var(--f-ease), color 180ms ease;
+	}
+	.read-story:hover strong,
+	.read-story:hover .read-arrow {
+		color: var(--f-amber);
+	}
+	.read-story:hover .read-arrow {
+		transform: translate(2px, -2px);
+	}
+	.read-index {
+		font-size: 10.5px;
+		color: var(--f-muted);
+		transition: color 180ms ease;
+	}
+	.read-index:hover {
+		color: var(--f-amber);
+	}
+
+	@media (max-width: 960px) {
+		.folio-dock {
+			justify-self: stretch;
+			max-width: none;
+			justify-content: flex-start;
+			display: block;
+		}
+		.dock-pill {
+			width: 100%;
+			min-width: 0;
+		}
+		.dock-title {
+			max-width: none;
+		}
+		.folio-dock.is-open .dock-pill {
+			display: none;
+		}
+		.folio-deck {
+			position: relative;
+			display: none;
+		}
+		.folio-dock.is-open .folio-deck {
+			display: block;
+		}
+	}
+
+	@media (max-width: 560px) {
+		.deck-radio {
+			grid-template-columns: 96px minmax(0, 1fr);
+			gap: 14px;
+			padding: 15px 16px;
+		}
+		.deck-pair {
+			grid-template-columns: 1fr;
+		}
+		.deck-focus {
+			border-right: 0;
+			border-bottom: 1px solid var(--f-line);
+		}
 	}
 </style>
+
 <script>
-	function initTools() {
-		const root = document.querySelector<HTMLElement>(".folio-tools");
-		if (!root || root.dataset.ready) return;
-		root.dataset.ready = "1";
-		const story = root.querySelector<HTMLAnchorElement>(".story")!;
-		const links: string[] = JSON.parse(story.dataset.links || "[]");
-		if (links.length) story.href = links[Math.floor(Math.random()*links.length)];
+	interface ArticleCard {
+		url: string;
+		title: string;
+		category: string;
+		code: string;
+	}
+
+	let deckAbort: AbortController | null = null;
+	let deckFocusTimer = 0;
+
+	function initDeck() {
+		deckAbort?.abort();
+		deckAbort = null;
+		clearInterval(deckFocusTimer);
+		deckFocusTimer = 0;
+
+		const dock = document.querySelector<HTMLElement>("#folio-dock");
+		const deck = dock?.querySelector<HTMLElement>("#folio-deck-drawer");
+		if (!dock || !deck || dock.dataset.ready) return;
+		dock.dataset.ready = "1";
+
+		deckAbort = new AbortController();
+		const { signal } = deckAbort;
+
+		// Expand / Collapse Drawer State (Always starts collapsed for a clean celestial hero)
+		const openBtn = dock.querySelector<HTMLButtonElement>("#deck-open-btn");
+		const closeBtn = dock.querySelector<HTMLButtonElement>("#deck-close-btn");
+		let isOpen = false;
+
+		function setDeckOpen(next: boolean) {
+			isOpen = next;
+			dock?.classList.toggle("is-open", next);
+			openBtn?.setAttribute("aria-expanded", String(next));
+			if (deck) {
+				deck.setAttribute("aria-hidden", String(!next));
+				deck.inert = !next;
+			}
+		}
+
+		openBtn?.addEventListener(
+			"click",
+			(e) => {
+				e.stopPropagation();
+				setDeckOpen(true);
+			},
+			{ signal },
+		);
+		closeBtn?.addEventListener(
+			"click",
+			(e) => {
+				e.stopPropagation();
+				setDeckOpen(false);
+			},
+			{ signal },
+		);
+
+		document.addEventListener(
+			"click",
+			(e) => {
+				if (!isOpen) return;
+				const target = e.target as Element | null;
+				if (target?.closest("#folio-dock")) return;
+				setDeckOpen(false);
+			},
+			{ signal },
+		);
+
+		document.addEventListener(
+			"keydown",
+			(e) => {
+				if (e.key === "Escape" && isOpen) {
+					setDeckOpen(false);
+				}
+			},
+			{ signal },
+		);
+
+		// Mouse-tracking subtle spotlight sheen inside expanded deck
+		if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+			deck.addEventListener(
+				"pointermove",
+				(e: PointerEvent) => {
+					const r = deck.getBoundingClientRect();
+					deck.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(1)}px`);
+					deck.style.setProperty("--my", `${(e.clientY - r.top).toFixed(1)}px`);
+				},
+				{ passive: true, signal },
+			);
+		}
+
+		// Telemetry state strip (synced to both collapsed dock pill & expanded drawer)
+		const stateWrap = deck.querySelector<HTMLElement>("#deck-state");
+		const stateText = deck.querySelector<HTMLElement>("#deck-state-text");
+		const dockDot = dock.querySelector<HTMLElement>("#dock-dot");
+		const dockKickerText = dock.querySelector<HTMLElement>("#dock-kicker-text");
+		const dockTitle = dock.querySelector<HTMLElement>("#dock-title");
+		const dockFocusPill = dock.querySelector<HTMLElement>("#dock-focus-pill");
+		const dockDiscHover = dock.querySelector<HTMLElement>(".dock-disc-hover");
+		const dockMiniArt = dock.querySelector<SVGImageElement>("#dock-mini-art");
+		let focusRunning = false;
+
+		function refreshDeckState() {
+			const isPlaying = window.__folioAudio?.isPlaying() ?? false;
+			const live = isPlaying || focusRunning;
+			if (stateWrap && stateText) {
+				stateWrap.classList.toggle("is-live", live);
+				if (isPlaying && focusRunning) {
+					stateText.textContent = "FLOW · AUDIO + FOCUS";
+				} else if (isPlaying) {
+					stateText.textContent = "ON AIR · PLAYING";
+				} else if (focusRunning) {
+					stateText.textContent = "FOCUSING";
+				} else {
+					stateText.textContent = "STANDBY";
+				}
+			}
+			if (dockDot && dockKickerText) {
+				dockDot.classList.toggle("is-live", live);
+				dockKickerText.textContent = isPlaying
+					? "ON AIR"
+					: focusRunning
+						? "FOCUSING"
+						: "ORBITAL DECK";
+			}
+			if (dockDiscHover) {
+				dockDiscHover.textContent = isPlaying ? "❚❚" : "▶";
+			}
+		}
+
+		// 1. Radio & Vinyl Deck Sync (Both Mini Dock Disc & Full Platter)
+		const titleBtn = deck.querySelector<HTMLButtonElement>("#home-radio-title");
+		const subEl = deck.querySelector<HTMLElement>("#home-radio-sub");
+		const kickerEl = deck.querySelector<HTMLElement>("#home-radio-kicker");
+		const playBtn = deck.querySelector<HTMLButtonElement>("#deck-play-btn");
+		const vinylArt = deck.querySelector<SVGImageElement>("#deck-vinyl-art");
+		const searchForm = deck.querySelector<HTMLFormElement>("#home-radio-form");
+		const searchInput = deck.querySelector<HTMLInputElement>("#home-radio-input");
+
+		function syncCoverImage(
+			el: SVGImageElement | null,
+			cover: string,
+			mirrors: string[],
+		) {
+			if (!el) return;
+			if (cover) {
+				if (el.dataset.primarySrc !== cover) {
+					el.dataset.primarySrc = cover;
+					const queue = [...mirrors];
+					el.onerror = () => {
+						const next = queue.shift();
+						if (next) el.setAttribute("href", next);
+						else el.setAttribute("opacity", "0");
+					};
+					el.setAttribute("href", cover);
+				}
+				el.setAttribute("opacity", "1");
+			} else {
+				el.dataset.primarySrc = "";
+				el.setAttribute("opacity", "0");
+			}
+		}
+
+		function syncRadio() {
+			const snap = window.__folioAudio?.getState();
+			if (!snap) return;
+			const cleanTitle = snap.title.replace(/^\d+\s*\/\/\s*/, "");
+			if (snap.playing) {
+				if (kickerEl) kickerEl.textContent = "01 // NOW PLAYING";
+				if (titleBtn) {
+					titleBtn.textContent = cleanTitle;
+					titleBtn.title = `${cleanTitle} — ${snap.artist}`;
+				}
+				if (subEl) {
+					subEl.textContent =
+						snap.mode === "online"
+							? snap.hasLyric
+								? `${snap.artist} · ${snap.lyric}`
+								: `${snap.artist}${snap.album ? ` · ${snap.album}` : ""}`
+							: snap.artist;
+				}
+				if (playBtn) playBtn.textContent = "❚❚ 暂停";
+				if (dockTitle) dockTitle.textContent = cleanTitle;
+			} else {
+				if (kickerEl) kickerEl.textContent = "01 // RADIO";
+				if (titleBtn) {
+					titleBtn.textContent =
+						snap.mode === "online" ? snap.title : "独立 · Lo-Fi 电台";
+				}
+				if (subEl) {
+					subEl.textContent =
+						snap.mode === "online"
+							? `${snap.artist} · 已暂停`
+							: "100% 免费完整音轨 · 支持中英站内搜歌";
+				}
+				if (playBtn) playBtn.textContent = "▶ 播放";
+				if (dockTitle) {
+					dockTitle.textContent =
+						snap.mode === "online" ? snap.title : "电台 · 专注 · 随读";
+				}
+			}
+
+			const mirrors = snap.coverMirrors || [];
+			syncCoverImage(vinylArt, snap.cover, mirrors);
+			syncCoverImage(dockMiniArt, snap.cover, mirrors);
+			refreshDeckState();
+		}
+
+		window.addEventListener("folio-audio-change", syncRadio, { signal });
+		syncRadio();
+
+		dock.querySelectorAll<HTMLButtonElement>("[data-deck-toggle-play]").forEach((btn) => {
+			btn.addEventListener(
+				"click",
+				(e) => {
+					e.stopPropagation();
+					const audio = window.__folioAudio;
+					if (!audio) return;
+					const snap = audio.getState();
+					if (!snap.playing && snap.mode === "ambient") {
+						void audio.playFeaturedChannel("lofi");
+					} else {
+						audio.toggle();
+					}
+				},
+				{ signal },
+			);
+		});
+
+		searchForm?.addEventListener(
+			"submit",
+			(e) => {
+				e.preventDefault();
+				const q = (searchInput?.value || "").trim();
+				setDeckOpen(false);
+				if (q) window.__folioAudio?.openAndSearch(q);
+				else window.__folioAudio?.openPanel("search");
+			},
+			{ signal },
+		);
+
+		deck.querySelectorAll<HTMLButtonElement>("[data-open-music]").forEach((btn) => {
+			btn.addEventListener(
+				"click",
+				() => {
+					const tab = btn.dataset.musicTab as
+						| "featured"
+						| "search"
+						| "ambient"
+						| undefined;
+					const ch = btn.dataset.musicChannel as
+						| "lofi"
+						| "ambient"
+						| "piano"
+						| "electronic"
+						| undefined;
+					setDeckOpen(false);
+					window.__folioAudio?.openPanel(tab || "featured", ch);
+				},
+				{ signal },
+			);
+		});
+
+		// 2. Focus Pomodoro Timer with 15 / 25 / 45m Presets
+		const focusCell = deck.querySelector<HTMLElement>(".deck-focus");
+		const timeEl = deck.querySelector<HTMLElement>("#deck-focus-time");
+		const startBtn = deck.querySelector<HTMLButtonElement>("#deck-focus-start");
+		const resetBtn = deck.querySelector<HTMLButtonElement>("#deck-focus-reset");
+		const presetBtns = [...deck.querySelectorAll<HTMLButtonElement>("[data-focus-min]")];
+
+		const FOCUS_KEY = "statur-focus-v2";
+		let duration = 25 * 60;
+		let remaining = duration;
+		let deadline = 0;
+
 		try {
-			const last = JSON.parse(localStorage.getItem("statur-last-read") || "null");
-			const match = links.find(url => new URL(url, location.href).pathname === last?.url);
-			if (match && last.pct > 8 && last.pct < 88) {
-				story.href = match + "#resume-" + Math.round(last.pct);
-				story.textContent = "继续阅读 ↗";
-				story.title = last.title + " · " + last.pct + "%";
+			const saved = JSON.parse(sessionStorage.getItem(FOCUS_KEY) || "null");
+			if (
+				saved &&
+				Number.isFinite(saved.duration) &&
+				Number.isFinite(saved.remaining) &&
+				Number.isFinite(saved.deadline)
+			) {
+				({ duration, remaining, deadline } = saved);
 			}
 		} catch {}
 
-		const key = "statur-focus";
-		const duration = 25*60;
-		let remaining = duration;
-		let deadline = 0;
-		let interval = 0;
-		const start = root.querySelector<HTMLButtonElement>(".start")!;
-		const time = root.querySelector("time")!;
-		try {
-			const saved = JSON.parse(sessionStorage.getItem(key) || "null");
-			if (saved && Number.isFinite(saved.deadline) && Number.isFinite(saved.remaining)) {
-				({ deadline, remaining } = saved);
+		function saveFocus() {
+			try {
+				sessionStorage.setItem(
+					FOCUS_KEY,
+					JSON.stringify({ duration, remaining, deadline }),
+				);
+			} catch {}
+		}
+
+		function syncPresets() {
+			const mins = Math.round(duration / 60);
+			presetBtns.forEach((b) =>
+				b.setAttribute("aria-pressed", String(Number(b.dataset.focusMin) === mins)),
+			);
+		}
+
+		function renderFocus() {
+			if (deadline) {
+				remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
 			}
-		} catch {}
-		function save() {
-			try {sessionStorage.setItem(key, JSON.stringify({deadline,remaining}));} catch {}
+			if (!remaining) {
+				deadline = 0;
+				saveFocus();
+			}
+			focusRunning = deadline > 0;
+			if (!focusRunning) {
+				clearInterval(deckFocusTimer);
+				deckFocusTimer = 0;
+			} else if (!deckFocusTimer) {
+				deckFocusTimer = window.setInterval(renderFocus, 500);
+			}
+			const formatted = [Math.floor(remaining / 60), remaining % 60]
+				.map((n) => String(n).padStart(2, "0"))
+				.join(":");
+			if (timeEl) timeEl.textContent = formatted;
+			if (dockFocusPill) {
+				dockFocusPill.textContent = formatted;
+				dockFocusPill.hidden = !focusRunning;
+			}
+			if (startBtn) {
+				startBtn.textContent = focusRunning
+					? "❚❚ 暂停"
+					: !remaining
+						? "✓ 再来一轮"
+						: remaining === duration
+							? "▶ 开始专注"
+							: "▶ 继续专注";
+			}
+			focusCell?.classList.toggle("is-running", focusRunning);
+			focusCell?.style.setProperty(
+				"--elapsed",
+				`${((1 - remaining / Math.max(1, duration)) * 100).toFixed(1)}%`,
+			);
+			syncPresets();
+			refreshDeckState();
 		}
-		function render() {
-			if (deadline) remaining = Math.max(0, Math.ceil((deadline-Date.now())/1000));
-			if (!remaining) {deadline = 0; save();}
-			if (!deadline) {clearInterval(interval); interval = 0;}
-			else if (!interval) interval = window.setInterval(render, 500);
-			time.textContent = [Math.floor(remaining/60),remaining%60].map(n=>String(n).padStart(2,"0")).join(":");
-			start.textContent = deadline ? "暂停专注" : !remaining ? "已完成 · 再来一次" : remaining === duration ? "开始专注" : "继续专注";
-			time.parentElement?.style.setProperty("--elapsed", (1-remaining/duration)*100+"%");
+
+		presetBtns.forEach((btn) => {
+			btn.addEventListener(
+				"click",
+				() => {
+					const m = Number(btn.dataset.focusMin) || 25;
+					duration = m * 60;
+					remaining = duration;
+					deadline = 0;
+					saveFocus();
+					renderFocus();
+				},
+				{ signal },
+			);
+		});
+
+		startBtn?.addEventListener(
+			"click",
+			() => {
+				if (deadline) {
+					renderFocus();
+					deadline = 0;
+				} else {
+					deadline = Date.now() + (remaining || duration) * 1000;
+				}
+				saveFocus();
+				renderFocus();
+			},
+			{ signal },
+		);
+
+		resetBtn?.addEventListener(
+			"click",
+			() => {
+				deadline = 0;
+				remaining = duration;
+				saveFocus();
+				renderFocus();
+			},
+			{ signal },
+		);
+		renderFocus();
+
+		// 3. Curated Reading Card with Live Title + Shuffle Button
+		const readLink = deck.querySelector<HTMLAnchorElement>("#deck-read-link");
+		const readTitle = deck.querySelector<HTMLElement>("#deck-read-title");
+		const readKicker = deck.querySelector<HTMLElement>("#deck-read-kicker");
+		const shuffleBtn = deck.querySelector<HTMLButtonElement>("#deck-read-shuffle");
+		const articles = JSON.parse(readLink?.dataset.articles || "[]") as ArticleCard[];
+		let curArticleIdx = 0;
+
+		function showArticle(idx: number, resumePct?: number) {
+			const a = articles[idx];
+			if (!a || !readLink || !readTitle || !readKicker) return;
+			curArticleIdx = idx;
+			readLink.href = resumePct ? `${a.url}#resume-${resumePct}` : a.url;
+			readTitle.textContent = a.title;
+			readKicker.textContent = resumePct
+				? `03 // 继续阅读 ${resumePct}%`
+				: `03 // ${a.category}`;
 		}
-		start.onclick = () => {
-			if (deadline) {render(); deadline = 0;}
-			else deadline = Date.now() + (remaining || duration)*1000;
-			save(); render();
-		};
-		root.querySelector<HTMLButtonElement>(".reset")!.onclick = () => {
-			deadline = 0; remaining = duration; save(); render();
-		};
-		render();
-		document.addEventListener("astro:before-swap", () => clearInterval(interval), {once:true});
+
+		if (articles.length) {
+			let resumed = false;
+			try {
+				const last = JSON.parse(localStorage.getItem("statur-last-read") || "null");
+				const found = articles.findIndex(
+					(a) => new URL(a.url, location.href).pathname === last?.url,
+				);
+				if (found >= 0 && last.pct > 8 && last.pct < 88) {
+					showArticle(found, Math.round(last.pct));
+					resumed = true;
+				}
+			} catch {}
+			if (!resumed) {
+				showArticle(Math.floor(Math.random() * articles.length));
+			}
+		}
+
+		shuffleBtn?.addEventListener(
+			"click",
+			() => {
+				if (articles.length <= 1) return;
+				const nextIdx = (curArticleIdx + 1) % articles.length;
+				showArticle(nextIdx);
+			},
+			{ signal },
+		);
+
+		document.addEventListener(
+			"astro:before-swap",
+			() => {
+				clearInterval(deckFocusTimer);
+				deckFocusTimer = 0;
+				deckAbort?.abort();
+			},
+			{ once: true },
+		);
 	}
-	document.addEventListener("astro:page-load", initTools);
+
+	document.addEventListener("astro:page-load", initDeck);
 </script>

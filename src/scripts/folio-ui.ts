@@ -170,7 +170,27 @@ const bootProgEl = document.querySelector<HTMLElement>("#boot-prog");
 const bootHashEl = document.querySelector<HTMLElement>("#boot-hash");
 const bootStampText = document.querySelector<HTMLElement>("#boot-stamp-text");
 const bootCallsign = document.querySelector<HTMLInputElement>("#boot-callsign");
+const bootBgmBtn = document.querySelector<HTMLButtonElement>("#boot-bgm-btn");
 const hudIdEl = document.querySelector<HTMLElement>("#f-hud-id");
+
+let bootWantsBgm = true;
+try {
+	if (localStorage.getItem("statur-audio-pref") === "off") bootWantsBgm = false;
+} catch {}
+
+function syncBootBgmBtn() {
+	if (!bootBgmBtn) return;
+	bootBgmBtn.setAttribute("aria-pressed", String(bootWantsBgm));
+	bootBgmBtn.textContent = bootWantsBgm ? "♪ BGM: ON" : "♪ BGM: OFF";
+}
+bootBgmBtn?.addEventListener("click", () => {
+	bootWantsBgm = !bootWantsBgm;
+	try {
+		localStorage.setItem("statur-audio-pref", bootWantsBgm ? "on" : "off");
+	} catch {}
+	syncBootBgmBtn();
+});
+syncBootBgmBtn();
 
 const bootStages = bootEl?.querySelectorAll(".gate-access span");
 const bootSkip = document.getElementById("boot-skip");
@@ -326,18 +346,18 @@ function closeBoot(immediate = false) {
 		return;
 	}
 	bootEl.classList.add("is-opening");
-	window.__folioGL?.setFluid(2.35);
+	window.__folioGL?.setFluid(1.35);
 	bootFinishTimers.push(
 		window.setTimeout(() => {
 			const scene = root.dataset.scene;
 			const baseFluid =
 				scene === "observatory"
-					? 1.45
+					? 0.78
 					: scene === "post"
 						? 0.08
 						: scene === "error"
-							? 0.9
-							: 0.42;
+							? 0.65
+							: 0.38;
 			window.__folioGL?.setFluid(baseFluid);
 			bootEl.classList.remove("is-holding", "is-verified", "is-warn", "is-opening");
 			delete root.dataset.boot;
@@ -365,6 +385,12 @@ function completeVerification() {
 	if (bootHashEl) bootHashEl.textContent = "SIG: VERIFIED-OK-2026";
 
 	bootTone(523.25, 0.14, 0.032);
+	try {
+		navigator.vibrate?.([14, 32, 22]);
+	} catch {}
+	if (bootWantsBgm) {
+		window.__folioAudio?.play();
+	}
 	bootFinishTimers.push(window.setTimeout(() => bootTone(659.25, 0.18, 0.03), 90));
 	bootFinishTimers.push(window.setTimeout(() => bootTone(783.99, 0.24, 0.028), 180));
 	bootFinishTimers.push(window.setTimeout(() => closeBoot(false), 620));
@@ -399,6 +425,9 @@ function startBootHold() {
 	bootHolding = true;
 	bootEl.classList.remove("is-warn");
 	bootEl.classList.add("is-holding");
+	try {
+		navigator.vibrate?.(10);
+	} catch {}
 	if (bootHintEl) bootHintEl.textContent = "保持按住，直到光环闭合";
 	if (!bootRaf) {
 		bootLastTime = performance.now();
@@ -482,6 +511,7 @@ function startBootAuto() {
 	}
 }
 
+document.querySelector("#boot-skip")?.addEventListener("click", () => closeBoot(false));
 document.querySelectorAll("[data-boot-trigger]").forEach((btn) => {
 	btn.addEventListener("click", playBoot);
 });
@@ -512,6 +542,8 @@ if (isBootOpen()) {isolateBoot(true); renderBootVisuals();}
 // 6. Global Ctrl+K / "/" Command Palette (Deferred Focus — Zero Leaked "/")
 const cmdDialog = document.querySelector<HTMLDialogElement>("#folio-cmd");
 const cmdInput = cmdDialog?.querySelector<HTMLInputElement>("input");
+const cmdFullSearch = cmdDialog?.querySelector<HTMLAnchorElement>("#f-cmd-fullsearch");
+const cmdFullLabel = cmdDialog?.querySelector<HTMLElement>("#f-cmd-fullsearch-label");
 const cmdItems = cmdDialog
 	? [...cmdDialog.querySelectorAll<HTMLElement>(".f-cmd-item")]
 	: [];
@@ -528,8 +560,19 @@ function highlightCmd(idx: number) {
 
 function filterCmd() {
 	if (!cmdInput) return;
-	const q = cmdInput.value.trim().toLowerCase();
+	const rawQ = cmdInput.value.trim();
+	const q = rawQ.toLowerCase();
+	if (cmdFullSearch && cmdFullLabel) {
+		if (rawQ) {
+			cmdFullSearch.href = `/search/?q=${encodeURIComponent(rawQ)}`;
+			cmdFullLabel.textContent = `在全文检索中查找「${rawQ}」`;
+			cmdFullSearch.hidden = false;
+		} else {
+			cmdFullSearch.hidden = true;
+		}
+	}
 	cmdVisible = cmdItems.filter((el) => {
+		if (el === cmdFullSearch) return !el.hidden;
 		const text = (el.textContent + " " + (el.dataset.keys || "")).toLowerCase();
 		el.hidden = !!q && !text.includes(q);
 		return !el.hidden;
@@ -577,6 +620,13 @@ cmdItems.forEach((el) => {
 		const act = el.dataset.action;
 		if (act === "polarity") togglePolarity();
 		else if (act === "blueprint") toggleBlueprint();
+		else if (act === "music-search") {
+			window.__folioAudio?.openPanel("search");
+			requestAnimationFrame(() =>
+				document.querySelector<HTMLInputElement>("#f-music-input")?.focus(),
+			);
+		} else if (act === "audio-toggle") window.__folioAudio?.toggle();
+		else if (act === "audio-next") window.__folioAudio?.next();
 		else if (act === "boot") playBoot();
 		cmdDialog?.close();
 	});
@@ -621,11 +671,16 @@ document.addEventListener(
 	true,
 );
 
-// 7. Scroll Progress + Millimeter Needle + Live RA/DEC Telemetry
+// 7. Scroll Progress + Millimeter Needle + Live 3D Depth + Floating Top Cue
 const readBar = document.querySelector<HTMLElement>("#f-read-bar");
 const vertNeedle = document.querySelector<HTMLElement>(".f-vert-needle");
 const vertPct = document.querySelector<HTMLElement>(".f-vert-pct");
 const coordEl = document.querySelector<HTMLElement>("#f-hud-coord");
+const floatTop = document.querySelector<HTMLButtonElement>("#f-float-top");
+
+floatTop?.addEventListener("click", () => {
+	window.scrollTo({ top: 0, behavior: "smooth" });
+});
 
 function updateScroll() {
 	const max = Math.max(1, root.scrollHeight - innerHeight);
@@ -633,6 +688,10 @@ function updateScroll() {
 	if (readBar) readBar.style.transform = `scaleX(${ratio})`;
 	if (vertNeedle) vertNeedle.style.top = `${(ratio * 100).toFixed(1)}%`;
 	if (vertPct) vertPct.textContent = `${String(Math.round(ratio * 100)).padStart(2, "0")}%`;
+	window.__folioGL?.setScroll(ratio);
+	if (floatTop) floatTop.hidden = scrollY < 420;
+	const cue = document.querySelector<HTMLElement>(".f-scroll-cue");
+	if (cue) cue.classList.toggle("is-gone", scrollY > 60);
 }
 addEventListener("scroll", updateScroll, { passive: true });
 addEventListener("resize", updateScroll, { passive: true });
@@ -684,6 +743,7 @@ let sweepTimer = 0;
 document.addEventListener("astro:before-preparation", () => {
 	setDrawer(false);
 	if (cmdDialog?.open) cmdDialog.close();
+	if (lbDialog?.open) lbDialog.close();
 	if (navSweep) {
 		clearTimeout(sweepTimer);
 		navSweep.classList.remove("is-done");
@@ -701,6 +761,7 @@ document.addEventListener("astro:before-swap", (ev: Event) => {
 	nextRoot.dataset.theme = root.dataset.theme || "one-dark-pro";
 	if (root.classList.contains("blueprint")) nextRoot.classList.add("blueprint");
 	if (root.classList.contains("reticle-on")) nextRoot.classList.add("reticle-on");
+	if (root.classList.contains("audio-on")) nextRoot.classList.add("audio-on");
 	try {
 		if (sessionStorage.getItem("statur-verified") === "1") {
 			delete nextRoot.dataset.boot;
@@ -724,9 +785,95 @@ document.addEventListener("astro:after-swap", () => {
 	}
 });
 
+// 8.5 Zero-Dependency Fullscreen Image Lightbox + Mouse-Tracking Surface Sheen + Magnetic CTA
+const lbDialog = document.querySelector<HTMLDialogElement>("#folio-lightbox");
+const lbImg = document.querySelector<HTMLImageElement>("#f-lb-img");
+const lbCap = document.querySelector<HTMLElement>("#f-lb-cap");
+
+function openLightbox(src: string, caption?: string) {
+	if (!lbDialog || !lbImg || !src) return;
+	lbImg.src = src;
+	lbImg.alt = caption || "";
+	if (lbCap) lbCap.textContent = caption || "IMAGE PREVIEW";
+	if (!lbDialog.open) lbDialog.showModal();
+}
+
+lbDialog?.querySelector("#f-lb-close")?.addEventListener("click", () => lbDialog.close());
+lbDialog?.addEventListener("click", (e) => {
+	if (e.target === lbDialog || (e.target as Element)?.classList.contains("f-lb-stage")) {
+		lbDialog.close();
+	}
+});
+
+document.addEventListener("click", (e) => {
+	const el = e.target as Element | null;
+	if (!el) return;
+	const trigger = el.closest<HTMLElement>("[data-lightbox-trigger]");
+	if (trigger) {
+		e.preventDefault();
+		openLightbox(
+			trigger.dataset.lightboxTrigger || "",
+			trigger.dataset.lightboxCap,
+		);
+		return;
+	}
+	const img = el.closest<HTMLImageElement>(
+		".f-reader-cover, .f-about-banner, .f-prose img",
+	);
+	if (img && img.src) {
+		e.preventDefault();
+		openLightbox(img.currentSrc || img.src, img.dataset.lightboxCap || img.alt);
+	}
+});
+
+const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
+function bindInteractivePolish() {
+	if (!finePointer.matches || reduce.matches) return;
+
+	// Spotlight Surface Sheen (--mx / --my)
+	document
+		.querySelectorAll<HTMLElement>(
+			".f-card, .f-cluster-card, .f-obs-rail, .f-avatar-card",
+		)
+		.forEach((card) => {
+			if (card.dataset.sheenBound) return;
+			card.dataset.sheenBound = "1";
+			card.addEventListener(
+				"pointermove",
+				(e: PointerEvent) => {
+					const r = card.getBoundingClientRect();
+					card.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(1)}px`);
+					card.style.setProperty("--my", `${(e.clientY - r.top).toFixed(1)}px`);
+				},
+				{ passive: true },
+			);
+		});
+
+	// Subtle Damped Magnetic Pull on Primary Solid CTAs
+	document.querySelectorAll<HTMLElement>("main .f-btn-solid").forEach((btn) => {
+		if (btn.dataset.magBound) return;
+		btn.dataset.magBound = "1";
+		btn.addEventListener(
+			"pointermove",
+			(e: PointerEvent) => {
+				const r = btn.getBoundingClientRect();
+				const dx = ((e.clientX - (r.left + r.width / 2)) / (r.width / 2)) * 4.5;
+				const dy = ((e.clientY - (r.top + r.height / 2)) / (r.height / 2)) * 3.5;
+				btn.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+			},
+			{ passive: true },
+		);
+		btn.addEventListener("pointerleave", () => {
+			btn.style.transform = "";
+		});
+	});
+}
+bindInteractivePolish();
+
 document.addEventListener("astro:page-load", () => {
 	bindPageTints();
 	initReveals();
+	bindInteractivePolish();
 	syncNavActive(false);
 	updateScroll();
 });

@@ -20,9 +20,9 @@ interface StarNode {
 }
 
 const POSITIONS: [number, number, number][] = [
-	[-0.92, 0.42, 0.14],
-	[-0.1, 0.14, 0.16],
-	[-0.72, -0.44, 0.12],
+	[-1.18, 0.48, 0.34],
+	[-0.12, 0.16, 0.48],
+	[-0.94, -0.52, -0.24],
 ];
 
 const COORDS = [
@@ -55,7 +55,7 @@ const stars: StarNode[] = [
 		route: "/about/",
 		tint: "#afa6bf",
 		coord: "RA 21h 08m · DEC +38°",
-		pos3: [0.34, -0.44, 0.1],
+		pos3: [0.24, -0.56, 0.18],
 	},
 	{
 		id: "polarity",
@@ -68,7 +68,7 @@ const stars: StarNode[] = [
 		action: "polarity",
 		tint: "#ddb788",
 		coord: "RA 00h 00m · DEC +90°",
-		pos3: [-0.34, 0.62, 0.08],
+		pos3: [-0.46, 0.78, -0.28],
 	},
 ];
 ---
@@ -85,17 +85,17 @@ const stars: StarNode[] = [
 			id="f-obs-poly"
 			fill="none"
 			stroke="currentColor"
-			stroke-opacity="0.22"
+			stroke-opacity="0.34"
 			stroke-width="1"
-			stroke-dasharray="3 5"
+			stroke-dasharray="4 5"
 		/>
 		<circle
 			id="f-obs-ring"
-			r="22"
+			r="24"
 			fill="none"
 			stroke="var(--f-amber)"
-			stroke-opacity="0.55"
-			stroke-width="1"
+			stroke-opacity="0.72"
+			stroke-width="1.2"
 			stroke-dasharray="4 4"
 		/>
 	</svg>
@@ -105,7 +105,7 @@ const stars: StarNode[] = [
 			<span class="f-knockout">OBSERVATORY // 3D SPACE</span>
 			<h1>星穹观测台</h1>
 			<p>
-				移动指针扰动实时粒子流体场。点选空间信标或按数字键 1–5 锁定目标、收集 5 枚观测印记，也可以直接输入终端指令。
+				移动指针扰动粒子流体场，或在空白处按住拖拽自由旋转星盘。点选空间信标 / 按数字键 1–5 锁定目标与收集印记。
 			</p>
 		</div>
 
@@ -359,10 +359,10 @@ const stars: StarNode[] = [
 		}
 
 		function pulseFluid() {
-			window.__folioGL?.setFluid(2.6);
+			window.__folioGL?.setFluid(1.45);
 			window.setTimeout(() => {
 				if (document.documentElement.dataset.scene === "observatory") {
-					window.__folioGL?.setFluid(1.45);
+					window.__folioGL?.setFluid(0.78);
 				}
 			}, 900);
 		}
@@ -519,28 +519,93 @@ const stars: StarNode[] = [
 			{ signal },
 		);
 
+		// Drag-to-Orbit 3D Particle Slab on Empty Stage Space
+		let dragging = false;
+		let lastX = 0;
+		let lastY = 0;
+		window.addEventListener(
+			"pointerdown",
+			(e: PointerEvent) => {
+				if (e.button !== 0 || window.innerWidth <= 960) return;
+				if (
+					(e.target as Element)?.closest(
+						"button,a,input,form,aside,.f-header,.f-footer,dialog,#folio-boot",
+					)
+				)
+					return;
+				dragging = true;
+				lastX = e.clientX;
+				lastY = e.clientY;
+				document.body.style.cursor = "grabbing";
+			},
+			{ signal },
+		);
+		window.addEventListener(
+			"pointermove",
+			(e: PointerEvent) => {
+				if (!dragging) return;
+				const dx = (e.clientX - lastX) * 0.0065;
+				const dy = (e.clientY - lastY) * 0.005;
+				lastX = e.clientX;
+				lastY = e.clientY;
+				window.__folioGL?.addOrbit(dx, dy);
+			},
+			{ signal, passive: true },
+		);
+		const endDrag = () => {
+			if (!dragging) return;
+			dragging = false;
+			document.body.style.cursor = "";
+		};
+		window.addEventListener("pointerup", endDrag, { signal });
+		window.addEventListener("pointercancel", endDrag, { signal });
+
 		function tickPins() {
 			if (signal.aborted) return;
 			if (window.innerWidth > 960 && window.__folioGL) {
-				const safeLeft = 96;
-				const safeRight = Math.max(320, window.innerWidth - 420);
-				const safeTop = 180;
-				const safeBottom = Math.max(300, window.innerHeight - 135);
-				const pts: string[] = [];
+				const safeLeft = 104;
+				const safeRight = Math.max(360, window.innerWidth - 430);
+				const safeTop = 190;
+				const safeBottom = Math.max(320, window.innerHeight - 140);
+				const coords = stars.map((star) => {
+					const [px, py] = window.__folioGL!.project3D(star.pos3);
+					return {
+						x: Math.min(safeRight, Math.max(safeLeft, px)),
+						y: Math.min(safeBottom, Math.max(safeTop, py)),
+					};
+				});
 
-				stars.forEach((star, idx) => {
+				// Lightweight 2-pass screen-space repulsion so pins never collide at any orbit angle
+				for (let pass = 0; pass < 2; pass++) {
+					for (let i = 0; i < coords.length; i++) {
+						for (let j = i + 1; j < coords.length; j++) {
+							const dx = coords[j].x - coords[i].x;
+							const dy = coords[j].y - coords[i].y;
+							const minX = 148;
+							const minY = 46;
+							if (Math.abs(dx) < minX && Math.abs(dy) < minY) {
+								const pushY = (minY - Math.abs(dy)) * 0.55 * (dy >= 0 ? 1 : -1);
+								const pushX = (minX - Math.abs(dx)) * 0.25 * (dx >= 0 ? 1 : -1);
+								coords[i].x = Math.min(safeRight, Math.max(safeLeft, coords[i].x - pushX));
+								coords[j].x = Math.min(safeRight, Math.max(safeLeft, coords[j].x + pushX));
+								coords[i].y = Math.min(safeBottom, Math.max(safeTop, coords[i].y - pushY));
+								coords[j].y = Math.min(safeBottom, Math.max(safeTop, coords[j].y + pushY));
+							}
+						}
+					}
+				}
+
+				const pts: string[] = [];
+				coords.forEach((pt, idx) => {
 					const el = pinEls[idx];
 					if (!el) return;
-					const [px, py] = window.__folioGL!.project3D(star.pos3);
-					const x = Math.min(safeRight, Math.max(safeLeft, px));
-					const y = Math.min(safeBottom, Math.max(safeTop, py));
-					el.style.left = `${x.toFixed(1)}px`;
-					el.style.top = `${y.toFixed(1)}px`;
-					pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+					el.style.left = `${pt.x.toFixed(1)}px`;
+					el.style.top = `${pt.y.toFixed(1)}px`;
+					pts.push(`${pt.x.toFixed(1)},${pt.y.toFixed(1)}`);
 
 					if (idx === activeIndex && ringEl) {
-						ringEl.setAttribute("cx", x.toFixed(1));
-						ringEl.setAttribute("cy", y.toFixed(1));
+						ringEl.setAttribute("cx", pt.x.toFixed(1));
+						ringEl.setAttribute("cy", pt.y.toFixed(1));
 					}
 				});
 				if (polyEl && pts.length > 1) {

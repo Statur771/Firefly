@@ -5,6 +5,7 @@ import "@/styles/verification.css";
 import EclipseSwitch from "@/components/EclipseSwitch.astro";
 import { ClientRouter } from "astro:transitions";
 import { profileConfig, siteConfig } from "@/config";
+import { audioConfig } from "@/config/audioConfig";
 import type { SceneKey } from "@/scripts/folio-gl";
 import { getSortedPosts } from "@/utils/content-utils";
 import { getPostUrlBySlug } from "@/utils/url-utils";
@@ -174,11 +175,31 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 				<button class="f-nav-act" type="button" data-cmd-open title="快速检索（Ctrl+K / /）" data-cursor="FIND  ⌘K">
 					⌘K
 				</button>
-				<button type="button" class="gd-toggle" popovertarget="gd-station" aria-label="GD 音乐台" data-cursor="RADIO"><span class="f-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="gd-name">音乐</span></button>
+				<button
+					class="f-eq-btn"
+					type="button"
+					data-audio-panel-toggle
+					aria-expanded="false"
+					aria-controls="folio-audio-panel"
+					title="环境音乐控制台（M 键开关）"
+					data-cursor="AUDIO  ♪"
+				>
+					<span class="f-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+				</button>
 			</nav>
 
 			<!-- Compact Mobile Controls -->
 			<div class="f-mobile-bar">
+				<button
+					class="f-mobile-btn"
+					type="button"
+					data-audio-panel-toggle
+					aria-expanded="false"
+					aria-controls="folio-audio-panel"
+					aria-label="音乐控制台"
+				>
+					♪
+				</button>
 				<EclipseSwitch />
 				<button class="f-mobile-btn" type="button" data-cmd-open>⌘K</button>
 				<button
@@ -192,6 +213,140 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 				</button>
 			</div>
 		</header>
+
+		<!-- Persistent Floating In-Site Music Search & Player Console -->
+		<aside
+			id="folio-audio-panel"
+			class="f-audio-panel f-chamfer-sm"
+			transition:persist="folio-audio"
+			aria-label="站内音乐点播台"
+			hidden
+		>
+			<div class="f-audio-head f-mono">
+				<span>STATUR // MUSIC DECK</span>
+				<button id="f-audio-close" type="button" aria-label="关闭音乐台">×</button>
+			</div>
+
+			<div class="f-audio-now">
+				<div id="f-audio-cover-wrap" class="f-audio-cover-wrap">
+					<img id="f-audio-cover" src="" alt="" hidden />
+					<span class="f-audio-disc-icon" aria-hidden="true">♪</span>
+				</div>
+				<div class="f-audio-now-meta">
+					<div id="f-audio-title" class="f-audio-now-title">
+						{audioConfig.tracks[0].code} // {audioConfig.tracks[0].title}
+					</div>
+					<div id="f-audio-sub" class="f-audio-now-sub">
+						{audioConfig.tracks[0].subtitle}
+					</div>
+					<div id="f-audio-lyric" class="f-audio-lyric">
+						搜首歌名或歌手，直接在站内播放
+					</div>
+				</div>
+				<canvas id="f-audio-viz" width="84" height="32" aria-hidden="true"></canvas>
+			</div>
+
+			<div id="f-audio-seek-row" class="f-audio-seek-row f-mono" hidden>
+				<span id="f-audio-cur">00:00</span>
+				<input id="f-audio-seek" type="range" min="0" max="1000" value="0" aria-label="播放进度" />
+				<span id="f-audio-dur">00:00</span>
+			</div>
+
+			<div class="f-audio-controls">
+				<button id="f-audio-prev" type="button" class="f-audio-ctl" aria-label="上一首">⏮</button>
+				<button id="f-audio-play" type="button" class="f-audio-ctl is-main">PLAY ▶</button>
+				<button id="f-audio-next" type="button" class="f-audio-ctl" aria-label="下一首">⏭</button>
+			</div>
+
+			<label class="f-audio-vol f-mono">
+				<span>VOL</span>
+				<input id="f-audio-vol" type="range" min="0" max="100" value="36" aria-label="音量调节" />
+				<span id="f-audio-vol-pct">36%</span>
+			</label>
+
+			<div class="f-audio-tabs f-mono" role="tablist" aria-label="音乐模式切换">
+				<button type="button" role="tab" data-audio-tab="featured" aria-selected="true">完整精选</button>
+				<button type="button" role="tab" data-audio-tab="search" aria-selected="false">搜歌点播</button>
+				<button type="button" role="tab" data-audio-tab="ambient" aria-selected="false">氛围音景</button>
+			</div>
+
+			<!-- Tab 1 (Default): 100% Free Full-Length Curated Channels (Lo-Fi / Ambient / Piano / Electronic) -->
+			<div data-audio-pane="featured" class="f-audio-pane">
+				<div class="f-channel-bar f-mono" role="group" aria-label="免费完整曲库频道">
+					<button type="button" data-channel-cat="lofi" aria-pressed="true">Lo-Fi 专注</button>
+					<button type="button" data-channel-cat="ambient" aria-pressed="false">深空氛围</button>
+					<button type="button" data-channel-cat="piano" aria-pressed="false">钢琴纯音</button>
+					<button type="button" data-channel-cat="electronic" aria-pressed="false">独立电子</button>
+				</div>
+				<div id="f-music-featured-list" class="f-music-list" role="list" aria-label="免费完整精选曲目">
+					<div class="f-music-empty f-mono">点击频道即刻加载 100% 免费完整曲目…</div>
+				</div>
+			</div>
+
+			<!-- Tab 2: Live In-Site Music Search (Audius Full-Length Default + NetEase Chinese Full-First) -->
+			<div data-audio-pane="search" class="f-audio-pane" hidden>
+				<form id="f-music-form" class="f-music-form" autocomplete="off">
+					<input
+						id="f-music-input"
+						type="text"
+						placeholder="搜风格、歌名或歌手（支持中/英）…"
+						aria-label="搜索歌曲"
+					/>
+					<button type="submit" class="f-music-submit f-mono">搜索</button>
+				</form>
+
+				<div class="f-music-bar">
+					<div class="f-music-sources f-mono" role="group" aria-label="曲库源">
+						<button type="button" data-music-source="netease" aria-pressed="true">GD 网易</button>
+						<button type="button" data-music-source="joox" aria-pressed="false">GD JOOX</button>
+						<button type="button" data-music-source="bilibili" aria-pressed="false">GD B站</button>
+						<button type="button" data-music-source="audius" aria-pressed="false">独立免费</button>
+					</div>
+					<div class="f-music-chips">
+						<button type="button" data-music-chip="邓紫棋" data-chip-source="netease">邓紫棋</button>
+						<button type="button" data-music-chip="周杰伦" data-chip-source="joox">周杰伦</button>
+						<button type="button" data-music-chip="告五人" data-chip-source="netease">告五人</button>
+						<button type="button" data-music-chip="lofi chill" data-chip-source="audius">Lo-Fi</button>
+					</div>
+				</div>
+
+				<div id="f-music-results" class="f-music-list" role="list" aria-label="搜索结果">
+					<div class="f-music-empty f-mono">输入歌名或歌手回车搜索 · 支持 GD 音乐台与独立曲库</div>
+				</div>
+			</div>
+
+			<!-- Tab 3: Built-In Generative Ambient Soundscapes -->
+			<div data-audio-pane="ambient" class="f-audio-pane" hidden>
+				<div class="f-audio-tracks" role="list" aria-label="氛围音景列表">
+					{audioConfig.tracks.map((track, idx) => (
+						<button
+							type="button"
+							class={`f-audio-track ${idx === 0 ? "is-active" : ""}`}
+							data-track-idx={idx}
+						>
+							<span>
+								<b class="f-mono" style="color: var(--f-amber); margin-right: 8px;">{track.code}</b>
+								{track.title}
+							</span>
+							<small>{track.subtitle.split(" · ")[0]}</small>
+						</button>
+					))}
+				</div>
+			</div>
+
+			<div class="f-audio-foot f-mono">
+				<a
+					href="/listen"
+					data-astro-reload
+					target="_blank"
+					rel="noopener noreferrer"
+					title="音源接口来自 GD Studio's Online Music Platform API (CC BY-NC 4.0)，点击自动按地区分流至内地/国际站"
+				>
+					音源：GD音乐台 (music.gdstudio.xyz) ↗
+				</a>
+				<button type="button" popovertarget="gd-station">外站 ↗</button>
+			</div>
+		</aside>
 
 		<GDStation />
 
@@ -224,6 +379,9 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 					<kbd class="f-search-kbd">CTRL+K</kbd>
 				</button>
 				<button type="button" data-boot-trigger data-cursor="AUTH  ↻">↻ 身份核验</button>
+				<button type="button" data-audio-toggle data-cursor="AUDIO  M">
+					<span id="f-footer-audio-label">♪ BGM OFF</span>
+				</button>
 			</div>
 			<div class="f-footer-right">
 				<span id="f-hud-id" style="color: var(--f-ink);">ID: OBSERVER</span>
@@ -267,6 +425,16 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 						<small>ROUTE {n.code}</small>
 					</a>
 				))}
+				<a
+					id="f-cmd-fullsearch"
+					class="f-cmd-item"
+					href="/search/"
+					data-keys=""
+					hidden
+				>
+					<span id="f-cmd-fullsearch-label">全文搜索</span>
+					<small>SEARCH ↵</small>
+				</a>
 				<a class="f-cmd-item" href="/search/" data-keys="search 搜索 全文">
 					<span>打开全文检索页</span>
 					<small>/SEARCH</small>
@@ -279,6 +447,18 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 					<span>开关图纸构造网格</span>
 					<small>KEY B</small>
 				</button>
+				<button class="f-cmd-item" type="button" data-action="music-search" data-keys="music search song 搜歌 点歌 音乐台 听歌">
+					<span>站内搜歌点播（打开音乐台）</span>
+					<small>SEARCH ♪</small>
+				</button>
+				<button class="f-cmd-item" type="button" data-action="audio-toggle" data-keys="music audio bgm 音乐 播放 暂停 静音">
+					<span>切换环境音乐（播放 / 暂停）</span>
+					<small>KEY M</small>
+				</button>
+				<button class="f-cmd-item" type="button" data-action="audio-next" data-keys="music next track 切歌 下一首 音轨">
+					<span>切换下一首环境音轨</span>
+					<small>NEXT ♪</small>
+				</button>
 				<button class="f-cmd-item" type="button" data-action="boot" data-keys="boot auth 身份 核验 开机 动画 验证">
 					<span>重播轨道身份核验启动台</span>
 					<small>AUTH OS</small>
@@ -286,6 +466,30 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 			</div>
 			<div class="f-cmd-foot">↑ ↓ 选择　·　ENTER 打开　·　B 构造图纸　·　ESC 关闭</div>
 		</dialog>
+
+		<!-- Zero-Dependency Fullscreen Image Lightbox -->
+		<dialog id="folio-lightbox" transition:persist="folio-lightbox" aria-label="图片预览灯箱">
+			<div class="f-lb-bar f-mono">
+				<span id="f-lb-cap">IMAGE PREVIEW</span>
+				<button id="f-lb-close" type="button" class="f-lb-close">CLOSE [ESC]</button>
+			</div>
+			<div class="f-lb-stage">
+				<img id="f-lb-img" src="" alt="" />
+			</div>
+		</dialog>
+
+		<!-- Minimal Floating Back-to-Top Cue -->
+		<button
+			id="f-float-top"
+			class="f-float-top f-mono"
+			type="button"
+			transition:persist="folio-floattop"
+			aria-label="回到顶部"
+			data-cursor="TOP  ↑"
+			hidden
+		>
+			↑
+		</button>
 
 		<!-- Interactive Identity Verification Launch Sequence -->
 		<div
@@ -334,6 +538,7 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 						<i></i><i></i><i></i><i></i>
 					</span>
 					<span class="f-boot-pulse" aria-hidden="true"></span>
+					<span class="f-boot-shockwave" aria-hidden="true"></span>
 					<span class="f-boot-laser" aria-hidden="true"></span>
 
 					<svg viewBox="0 0 220 220" width="212" height="212" aria-hidden="true">
@@ -411,19 +616,30 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 					</div>
 				</div>
 
-				<!-- Optional Editable Visitor Callsign -->
-				<label class="f-boot-callsign f-mono">
-					<span>访客代号　✎</span>
-					<input
-						id="boot-callsign"
-						type="text"
-						maxlength="18"
-						autocomplete="off"
-						spellcheck="false"
-						value="OBSERVER-771"
-						aria-label="自定义访客代号"
-					/>
-				</label>
+				<!-- Optional Editable Visitor Callsign + Subtle BGM Switch -->
+				<div class="f-boot-meta-row">
+					<label class="f-boot-callsign f-mono">
+						<span>访客代号　✎</span>
+						<input
+							id="boot-callsign"
+							type="text"
+							maxlength="18"
+							autocomplete="off"
+							spellcheck="false"
+							value="OBSERVER-771"
+							aria-label="自定义访客代号"
+						/>
+					</label>
+					<button
+						id="boot-bgm-btn"
+						type="button"
+						class="f-boot-bgm f-mono"
+						aria-pressed="true"
+						title="核验进入后是否自动渐入环境音乐"
+					>
+						♪ BGM: ON
+					</button>
+				</div>
 
 				<div class="f-boot-progress-track" aria-hidden="true">
 					<div id="boot-prog" class="f-boot-progress-fill"></div>
@@ -438,6 +654,7 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 
 		<script>
 			import "@/scripts/folio-gl";
+			import "@/scripts/folio-audio";
 			import "@/scripts/folio-ui";
 		</script>
 	</body>
