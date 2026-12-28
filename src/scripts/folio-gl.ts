@@ -305,6 +305,9 @@ void main(){
 	fragColor=vec4(vLight.rgb,alpha);
 }`;
 
+const MAX_WAVES = 24;
+const WAVE_SECONDS = 1.5;
+
 const PT_VS = `#version 300 es
 precision highp float;
 layout(location = 0) in vec3 aPosFrom;
@@ -323,7 +326,8 @@ uniform vec4 uPlate; // viewport centre, scale and blend
 uniform float uTurn;
 uniform vec3 uShape; // infinity, trefoil, orbital shell
 uniform vec4 uEclipse;
-uniform vec3 uWave;  // impact point and age
+uniform int uWaveCount;
+uniform vec3 uWaves[${MAX_WAVES}]; // centre in NDC and age in seconds
 
 
 out vec4 vRand;
@@ -394,14 +398,21 @@ void main() {
 	vec2 dir = diff / max(d,0.024);
 	vec2 swirl = vec2(-dir.y,dir.x);
 	vec2 disp = (dir*(0.052+velMag*0.086)+swirl*(0.042+velMag*0.068)) * inf * (0.48+aRand.w);
-	vec2 delta = (ndc-uWave.xy)*vec2(aspect,1.0);
-	float radius=length(delta);
 	float wave=0.0;
-	if (uWave.z < 1.5) {
-		float front=(radius-uWave.z*0.83)*11.0;
-		wave=exp(-front*front)*(1.0-smoothstep(0.05,1.5,uWave.z));
-		disp += delta/max(radius,0.035)*wave*(0.036+0.046*aRand.x);
+	vec2 ripple=vec2(0.0);
+	for (int i=0; i<uWaveCount; ++i) {
+		vec3 impact=uWaves[i];
+		vec2 delta=(ndc-impact.xy)*vec2(aspect,1.0);
+		float radius=length(delta);
+		float front=(radius-impact.z*0.83)*11.0;
+		if (abs(front)>3.0) continue;
+		float amplitude=exp(-front*front)*(1.0-smoothstep(0.05,${WAVE_SECONDS},impact.z));
+		ripple+=delta/max(radius,0.035)*amplitude;
+		wave+=amplitude;
 	}
+	// Preserve a single crest and gently compress coincident ones.
+	disp+=ripple*(0.036+0.046*aRand.x)/(1.0+0.7*max(0.0,wave-1.0));
+	wave=min(wave,1.35);
 	ndc += vec2(disp.x / aspect, disp.y);
 	if (uEclipse.z < 1.0) {
 		vec2 sun = 2.0*uEclipse.xy-1.0;
@@ -645,7 +656,8 @@ if (canvas && !window.__folioGL) {
 			turn: gl.getUniformLocation(ptProg, "uTurn"),
 			plate: gl.getUniformLocation(ptProg, "uPlate"),
 			shape: gl.getUniformLocation(ptProg, "uShape"),
-			wave: gl.getUniformLocation(ptProg, "uWave"),
+			waves: gl.getUniformLocation(ptProg, "uWaves[0]"),
+			waveCount: gl.getUniformLocation(ptProg, "uWaveCount"),
 			time: gl.getUniformLocation(ptProg, "uTime"),
 			morph: gl.getUniformLocation(ptProg, "uMorph"),
 			res: gl.getUniformLocation(ptProg, "uRes"),
@@ -686,7 +698,14 @@ if (canvas && !window.__folioGL) {
 		const shape = [1, 0, 0];
 		let turn = 0;
 		const plate = new Float32Array(4);
-		const wave = new Float32Array([0, 0, 2]);
+		const waves = new Float32Array(MAX_WAVES * 3);
+		const starts = new Float64Array(MAX_WAVES);
+		let waveCount = 0;
+		function dropOldest(n: number) {
+			waves.copyWithin(0, n * 3, waveCount * 3);
+			starts.copyWithin(0, n, waveCount);
+			waveCount -= n;
+		}
 		let specimen: HTMLElement | null = null;
 		function locate() {
 			if (ready && root.dataset.particles !== "ready")
@@ -716,9 +735,10 @@ if (canvas && !window.__folioGL) {
 					)
 				)
 					return;
-				wave[0] = (2 * e.clientX) / glW - 1;
-				wave[1] = 1 - (2 * e.clientY) / glH;
-				wave[2] = 0;
+				if (waveCount === MAX_WAVES) dropOldest(1);
+				waves[waveCount * 3] = (2 * e.clientX) / glW - 1;
+				waves[waveCount * 3 + 1] = 1 - (2 * e.clientY) / glH;
+				starts[waveCount++] = performance.now();
 			},
 			{ passive: true },
 		);
@@ -756,7 +776,15 @@ if (canvas && !window.__folioGL) {
 				for (let j = 0; j < 3; j++) {
 					shape[j] += ((choice === j ? 1 : 0) - shape[j]) * blend;
 				}
-				wave[2] += dt;
+				if (reduced) waveCount = 0;
+				let expired = 0;
+				while (expired < waveCount && now - starts[expired] >= WAVE_SECONDS * 1000) {
+					expired++;
+				}
+				if (expired) dropOldest(expired);
+				for (let i = 0; i < waveCount; i++) {
+					waves[i * 3 + 2] = Math.max(0, now - starts[i]) / 1000;
+				}
 
 				gl.disable(gl.BLEND);
 				transit[2] = reduced
@@ -788,7 +816,8 @@ if (canvas && !window.__folioGL) {
 				gl.uniform1f(ptLoc.turn, turn);
 				gl.uniform4fv(ptLoc.plate, plate);
 				gl.uniform3fv(ptLoc.shape, shape);
-				gl.uniform3fv(ptLoc.wave, wave);
+				gl.uniform1i(ptLoc.waveCount, waveCount);
+				if (waveCount) gl.uniform3fv(ptLoc.waves, waves, 0, waveCount * 3);
 				gl.uniform1f(ptLoc.time, state.t);
 				gl.uniform1f(ptLoc.morph, state.morph);
 				gl.uniform2f(ptLoc.res, canvas.width, canvas.height);
