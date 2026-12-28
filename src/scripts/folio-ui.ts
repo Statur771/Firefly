@@ -83,7 +83,6 @@ function syncPolarityUI() {
 	root.dataset.theme = isPaper ? "one-light" : "one-dark-pro";
 	window.__folioGL?.setPaper(isPaper);
 	for (const btn of polarityBtns) {
-		btn.textContent = isPaper ? "黑曜" : "石纸";
 		const aria = isPaper ? "切换至深空黑曜模式" : "切换至档案石纸模式";
 		btn.setAttribute("aria-label", aria);
 		btn.setAttribute("title", aria);
@@ -92,6 +91,15 @@ function syncPolarityUI() {
 }
 export function togglePolarity(): void {
 	const next = root.dataset.polarity === "paper" ? "obsidian" : "paper";
+	const sun = Array.from(polarityBtns).find(button => button.offsetWidth)?.querySelector(".sun");
+	if (sun && !reduce.matches) {
+		const rect = sun.getBoundingClientRect();
+		window.__folioGL?.eclipse(
+			(rect.left + rect.width / 2) / innerWidth,
+			1 - (rect.top + rect.height / 2) / innerHeight,
+			next === "paper",
+		);
+	}
 	root.dataset.polarity = next;
 	try {
 		localStorage.setItem("statur-polarity", next);

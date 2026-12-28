@@ -1,0 +1,59 @@
+<button type="button" class="eclipse" data-polarity-toggle aria-label="切换昼夜">
+	<span class="sky" aria-hidden="true">
+		<span class="sun"></span>
+		<span class="moon"></span>
+	</span>
+</button>
+<style>
+	.eclipse {
+		display:grid;place-items:center;flex:none;
+		width:64px;height:30px;border-radius:24px;
+		--travel:27px;
+	}
+	.sky {
+		position:relative;display:block;width:55px;height:27px;
+		border-radius:24px;
+		background:radial-gradient(1px 1px at 17% 32%,#ffefd0,transparent),
+			radial-gradient(1px 1px at 41% 64%,white,transparent),
+			radial-gradient(1px 1px at 27% 78%,#b4ccff,transparent),
+			radial-gradient(1px 1px at 53% 21%,#efe7d6,transparent),
+			linear-gradient(135deg,#070a10,#202735);
+		box-shadow:inset 1px 2px 5px #0009,0 0 0 1px #91979e59;
+		transition:background-color .55s,box-shadow .55s;
+	}
+	.sun,.moon{position:absolute;top:2px;width:23px;height:23px;border-radius:50%}
+	.sun{
+		right:2.5px;background:radial-gradient(circle at 45% 40%,white 10%,#fffde7 66%,#ffd16b 89%);
+		box-shadow:0 0 2px 1px #fff8e6,0 0 8px 2px #e9b48088;
+		transition:box-shadow .65s;
+	}
+	.moon{
+		left:2.5px;transform:translateX(var(--travel));
+		background:radial-gradient(circle at 21% 65%,#232937,#090c12 67%,#040509);
+		box-shadow:inset 1px 0 1px #fcdfad88;
+		transition:transform .59s cubic-bezier(.36,0,.13,1),box-shadow .55s;
+	}
+	.moon::after{
+		content:"";position:absolute;inset:0;border-radius:50%;opacity:0;
+		background:
+			radial-gradient(circle at 72% 27%,#988e7c55 5%,#fff5 6%,transparent 10%),
+			radial-gradient(circle at 42% 73%,#655f584d 8%,#fff3 9%,transparent 14%),
+			radial-gradient(circle at 28% 30%,#605c585c 11%,transparent 18%),
+			radial-gradient(circle at 58% 49%,#96938e77 8%,transparent 19%),
+			radial-gradient(circle at 92% 38%,#fffef2 3%,#d8d6ce 46%,#8b8b8c 73%,#494b54);
+		transition:opacity .4s;
+	}
+	:global(html[data-polarity="paper"]) .sky{
+		background:#f7f4eb;box-shadow:inset 2px 2px 4px #645b4747,0 1px 1px #fff;
+	}
+	:global(html[data-polarity="paper"]) .moon{
+		transform:translateX(0);box-shadow:-1px 2px 3px #26232342;
+	}
+	:global(html[data-polarity="paper"]) .moon::after{opacity:1}
+	:global(html[data-polarity="paper"]) .sun{
+		box-shadow:0 0 2px #eab742,0 0 12px 3px #ffd461aa;
+	}
+	.eclipse:hover .sun{box-shadow:0 0 3px 1px #fff9df,0 0 14px 4px #f4ba64aa}
+	@media(max-width:920px){.eclipse{height:42px}}
+	@media(prefers-reduced-motion:reduce){.eclipse *,.moon::after{transition:none!important}}
+</style>

@@ -15,6 +15,7 @@ export interface FolioGLController {
 	setScene: (scene: SceneKey, tintHex?: string) => void;
 	setTint: (hex: string) => void;
 	setPaper: (isPaper: boolean) => void;
+	eclipse: (x: number, y: number, day: boolean) => void;
 	setCam: (cam: [number, number, number]) => void;
 	setFluid: (strength: number) => void;
 	project3D: (pos3: [number, number, number]) => [number, number];
@@ -201,6 +202,7 @@ uniform vec2 uMouse;
 uniform vec3 uTint;
 uniform float uPaper;
 uniform float uRib;
+uniform vec4 uEclipse;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -250,8 +252,57 @@ void main() {
 	vec3 paperCol = mix(paperBase, paperTint, 0.32 * spot + 0.16 * mist) + paperRibs - vec3(0.028) * (1.0 - vig);
 
 	vec3 col = mix(darkCol, paperCol, uPaper);
+	if (uEclipse.z < 1.0) {
+		vec2 delta=(uv-uEclipse.xy)*uRes/max(uRes.x,uRes.y);
+		float r=length(delta);
+		float age=uEclipse.z;
+		float front=mix(age,1.0-age,uEclipse.w);
+		float glow=exp(-abs(r-front*0.84)*8.0);
+		float flare=exp(-r*6.0)*exp(-abs(age-0.28)*6.0);
+		col += vec3(1.0,.59,.27)*(0.19*glow*sin(age*3.14159)+0.36*flare);
+	}
 	col += (hash(gl_FragCoord.xy + fract(uTime) * 100.0) - 0.5) * 0.02;
 	fragColor = vec4(col, 1.0);
+}`;
+
+// Instanced ribbons follow a logarithmic spiral around the sun in the header.
+const CORONA_VS = `#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform vec4 uEclipse; // origin in UV, phase, destination polarity
+out vec4 vLight;
+out vec2 vEdge;
+float hash(float n){return fract(sin(n*127.1+311.7)*43758.5453);}
+void main(){
+	float id=float(gl_InstanceID)+1.0;
+	float seed=hash(id), hue=hash(id+119.7), depth=hash(id+44.4);
+	float p=clamp((uEclipse.z-0.22*seed)/0.78,0.0,1.0);
+	float day=uEclipse.w;
+	float t=mix(p,1.0-p,day);
+	float side=float(gl_VertexID%2)*2.0-1.0;
+	float along=float(gl_VertexID/2)/4.0;
+	float sweep=t-(1.0-along)*(.012+.044*depth)*(1.0-day*2.0)*sin(p*3.14159);
+	float radius=0.013+pow(max(0.0,sweep),1.7)*(.12+1.04*depth);
+	float angle=seed*6.283185 + (1.0-sweep)*(3.9+1.6*hue);
+	vec2 d=vec2(cos(angle),sin(angle));
+	float span=max(uRes.x,uRes.y);
+	vec2 offset=(radius*span+side*(.4+1.35*hue)*max(1.0,span/1600.0))*d;
+	gl_Position=vec4(2.0*(uEclipse.xy+offset/uRes)-1.0,0.,1.);
+	vec3 warm=mix(vec3(1.,.41,.12),vec3(1.,.94,.78),hue);
+	vec3 cold=mix(vec3(.41,.51,.84),vec3(.94,.89,1.),hue);
+	vec3 color=mix(warm,cold,smoothstep(.28,.85,t));
+	vLight=vec4(color,sin(p*3.14159)*(.24+.64*hue));
+	vEdge=vec2(along,side);
+}`;
+
+const CORONA_FS = `#version 300 es
+precision highp float;
+in vec4 vLight;
+in vec2 vEdge;
+out vec4 fragColor;
+void main(){
+	float alpha=vLight.a*pow(vEdge.x,1.7)*(1.0-abs(vEdge.y));
+	fragColor=vec4(vLight.rgb,alpha);
 }`;
 
 const PT_VS = `#version 300 es
@@ -271,6 +322,7 @@ uniform float uDpr;
 uniform vec4 uPlate; // viewport centre, scale and blend
 uniform float uTurn;
 uniform vec3 uShape; // infinity, trefoil, orbital shell
+uniform vec4 uEclipse;
 uniform vec3 uWave;  // impact point and age
 
 
@@ -351,6 +403,16 @@ void main() {
 		disp += delta/max(radius,0.035)*wave*(0.036+0.046*aRand.x);
 	}
 	ndc += vec2(disp.x / aspect, disp.y);
+	if (uEclipse.z < 1.0) {
+		vec2 sun = 2.0*uEclipse.xy-1.0;
+		vec2 offset=(ndc-sun)*vec2(aspect,1.0);
+		float distanceToSun=length(offset)/max(1.0,aspect);
+		float phase=mix(uEclipse.z,1.0-uEclipse.z,uEclipse.w);
+		float impulse=sin(3.14159*uEclipse.z)*exp(-abs(distanceToSun-1.8*phase)*3.2);
+		offset=rot(impulse*(0.08+0.14*aRand.w))*offset;
+		ndc=sun+offset*(1.0+impulse*0.038)/vec2(aspect,1.0);
+		wave+=impulse;
+	}
 
 	gl_Position = vec4(ndc, clamp((-zSafe - 0.6) / 14.0, 0.0, 1.0) * 2.0 - 1.0, 1.0);
 	float baseSize = mix(1.48,4.25,aRand.y*aRand.y) * mix(1.0,0.79,plate);
@@ -475,7 +537,14 @@ if (canvas && !window.__folioGL) {
 		return [(ndcX * 0.5 + 0.5) * glW, (0.5 - ndcY * 0.5) * glH];
 	};
 
+	const transit = new Float32Array([0, 0, 1, 0]);
+	let eclipseStart = -Infinity;
 	window.__folioGL = {
+		eclipse(x, y, day) {
+			if (reduced) return;
+			transit.set([x, y, 0, day ? 1 : 0]);
+			eclipseStart = performance.now();
+		},
 		setScene(nextScene: SceneKey, tintHex?: string) {
 			const nextPreset = PRESETS[nextScene] || PRESETS.home;
 			state.targetRib = nextPreset.rib;
@@ -524,6 +593,11 @@ if (canvas && !window.__folioGL) {
 
 		const bgProg = link(BG_VS, BG_FS);
 		const ptProg = link(PT_VS, PT_FS);
+		const corona = link(CORONA_VS, CORONA_FS);
+		const coronaRes = gl.getUniformLocation(corona, "uRes");
+		const coronaPhase = gl.getUniformLocation(corona, "uEclipse");
+		const bgPhase = gl.getUniformLocation(bgProg, "uEclipse");
+		const ptPhase = gl.getUniformLocation(ptProg, "uEclipse");
 		const ready = gl.getProgramParameter(ptProg, gl.LINK_STATUS);
 		const bgVao = gl.createVertexArray();
 		const ptVao = gl.createVertexArray();
@@ -663,8 +737,10 @@ if (canvas && !window.__folioGL) {
 					state.tint[i] += (state.targetTint[i] - state.tint[i]) * k;
 					state.cam[i] += (state.targetCam[i] - state.cam[i]) * k;
 				}
-				state.paper +=
-					(state.targetPaper - state.paper) * (1 - Math.exp(-dt * 6));
+				if (reduced || now - eclipseStart >= (transit[3] ? 30 : 155))
+					state.paper +=
+						(state.targetPaper - state.paper) *
+						(reduced ? 1 : 1 - Math.exp(-dt * 6));
 				state.rib += (state.targetRib - state.rib) * k;
 				state.dim += (state.targetDim - state.dim) * k;
 				state.fluid += (state.targetFluid - state.fluid) * k;
@@ -682,7 +758,14 @@ if (canvas && !window.__folioGL) {
 				wave[2] += dt;
 
 				gl.disable(gl.BLEND);
+				transit[2] = reduced
+					? 1
+					: Math.min(
+							1,
+							Math.max(0, (now - eclipseStart - (transit[3] ? 0 : 230)) / 1520),
+						);
 				gl.useProgram(bgProg);
+				gl.uniform4fv(bgPhase, transit);
 				gl.bindVertexArray(bgVao);
 				gl.uniform2f(bgLoc.res, canvas.width, canvas.height);
 				gl.uniform1f(bgLoc.time, state.t);
@@ -698,6 +781,7 @@ if (canvas && !window.__folioGL) {
 				else gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
 
 				gl.useProgram(ptProg);
+				gl.uniform4fv(ptPhase, transit);
 				gl.bindVertexArray(ptVao);
 				turn += (Number(specimen?.dataset.turn || 0) - turn) * blend;
 				gl.uniform1f(ptLoc.turn, turn);
@@ -716,6 +800,22 @@ if (canvas && !window.__folioGL) {
 				gl.uniform1f(ptLoc.paper, state.paper);
 				gl.uniform1f(ptLoc.dim, state.dim);
 				gl.drawArrays(gl.POINTS, 0, count);
+				if (transit[2] > 0 && transit[2] < 1) {
+					gl.useProgram(corona);
+					gl.bindVertexArray(bgVao);
+					gl.uniform2f(coronaRes, canvas.width, canvas.height);
+					gl.uniform4fv(coronaPhase, transit);
+					gl.blendFunc(
+						gl.SRC_ALPHA,
+						state.paper > 0.5 ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE,
+					);
+					gl.drawArraysInstanced(
+						gl.TRIANGLE_STRIP,
+						0,
+						10,
+						glW < 768 ? 700 : 1700,
+					);
+				}
 				gl.bindVertexArray(null);
 			}
 			requestAnimationFrame(render);
