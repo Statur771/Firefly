@@ -124,12 +124,14 @@ async function fetchGdJson(params, timeoutMs = 14000) {
 		}
 		const text = await res.text();
 		if (!text || text.trim().startsWith("<")) {
-			return { ok: false, busy: true, status: 503, data: null };
+			return { ok: false, busy: false, status: 502, error: "invalid_response", data: null };
 		}
 		const data = JSON.parse(text);
 		return { ok: true, busy: false, status: 200, data };
-	} catch {
-		return { ok: false, busy: true, status: 504, data: null };
+	} catch (error) {
+		const timeout = error.name === "TimeoutError" || error.name === "AbortError";
+		const reason = error instanceof SyntaxError ? "invalid_response" : "connection_failed";
+		return { ok: false, busy: timeout, status: timeout ? 504 : 502, error: timeout ? "timeout" : reason, data: null };
 	}
 }
 
@@ -189,7 +191,10 @@ async function searchGdStudio(query, source = "joox") {
 		15000,
 	);
 	if (!res.ok || !Array.isArray(res.data)) {
-		return { tracks: [], busy: res.busy, status: res.status };
+		return {
+			tracks: [], busy: res.busy, status: res.ok ? 502 : res.status,
+			error: res.ok ? "invalid_response" : res.error || "gd_unavailable",
+		};
 	}
 	const tracks = res.data
 		.filter((item) => item && item.id && item.name)
@@ -218,7 +223,7 @@ async function searchGdStudio(query, source = "joox") {
 	return { tracks, busy: false, status: 200 };
 }
 
-async function searchNetease(query) {
+async function searchNetease(query, allowGd = true) {
 	const encoded = encodeURIComponent(query);
 	const headers = {
 		"User-Agent": UA,
@@ -251,13 +256,13 @@ async function searchNetease(query) {
 		} catch {}
 	}
 
-	if (!songs.length) {
+	if (!songs.length && allowGd) {
 		// Fallback to GD Studio search if NetEase metadata endpoint fails
 		const gd = await searchGdStudio(query, "netease");
-		return gd.tracks;
+		return gd;
 	}
 
-	return songs
+	const tracks = songs
 		.filter((s) => s && s.id && s.name)
 		.map((s) => {
 			const artists = s.ar || s.artists || [];
@@ -283,6 +288,7 @@ async function searchNetease(query) {
 				lrcUrl: `/api/music/lyric?source=netease&id=${sid}`,
 			};
 		});
+	return { tracks };
 }
 
 function resolveAudiusArtwork(artwork) {
@@ -583,17 +589,20 @@ async function handleMusicApi(request, url) {
 				const tracks = await searchAudius(q);
 				return jsonResp({ tracks, source, query: q }, 200, tracks.length ? 300 : 0);
 			}
-			if (source === "joox" || source === "bilibili") {
-				const gd = await searchGdStudio(q, source);
-				return jsonResp(
-					{ tracks: gd.tracks, source, query: q, busy: gd.busy },
-					200,
-					gd.tracks.length ? 600 : 0,
-				);
+			const requested = GD_SOURCES.has(source) ? source : "netease";
+			const result = requested === "netease"
+				? await searchNetease(q)
+				: await searchGdStudio(q, requested);
+			if (result.error) {
+				// Search metadata only. Never re-enter GD after a failed request.
+				const backup = requested === "netease" ? [] : (await searchNetease(q, false)).tracks;
+				return jsonResp({
+					tracks: backup, source: backup.length ? "netease" : requested,
+					requested, query: q, gdStatus: result.status, error: result.error,
+					busy: result.busy, fallback: backup.length > 0,
+				}, 200, 0);
 			}
-			// Default: NetEase metadata (0 GD quota) + GD Studio playback URL on demand
-			const tracks = await searchNetease(q);
-			return jsonResp({ tracks, source: "netease", query: q }, 200, tracks.length ? 300 : 0);
+			return jsonResp({ tracks: result.tracks, source: requested, query: q }, 200, result.tracks.length ? 300 : 0);
 		} catch {
 			return jsonResp({ tracks: [], source, error: "search_failed" }, 200, 0);
 		}

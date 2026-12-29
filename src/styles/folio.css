@@ -803,6 +803,13 @@ html.audio-on .f-eq i:nth-child(3) {
 	overflow-y: auto;
 	border-top: 1px solid var(--f-line);
 }
+.f-music-fallback {
+	padding: 8px 6px;
+	color: var(--f-amber);
+	font-size: 11px;
+	line-height: 1.6;
+	border-bottom: 1px solid var(--f-line);
+}
 .f-music-empty {
 	padding: 22px 8px;
 	text-align: center;

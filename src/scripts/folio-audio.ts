@@ -143,7 +143,7 @@ if (!window.__folioAudio) {
 	const channelCache = new Map<ChannelKey, OnlineTrack[]>();
 	const channelInflight = new Map<ChannelKey, Promise<OnlineTrack[]>>();
 	let activeChannel: ChannelKey = "lofi";
-	let searchResults: OnlineTrack[] = [];
+	let searchRequest: AbortController | undefined;
 	let searchSource: SearchSource = "netease";
 	let activeTab: AudioTab = "featured";
 	let lrcLines: LrcLine[] = [];
@@ -834,63 +834,46 @@ if (!window.__folioAudio) {
 	}
 
 	async function performSearch(query: string, source: SearchSource = searchSource) {
+		searchRequest?.abort();
+		const request = new AbortController();
+		searchRequest = request;
 		const q = query.trim();
 		const box = document.querySelector<HTMLElement>("#f-music-results");
-		if (!q) {
-			renderOnlineList(box, [], "输入歌名、歌手或风格（如 邓紫棋 / 周杰伦 / lofi）");
-			return;
-		}
-		if (box) {
-			box.innerHTML = `<div class="f-music-empty f-mono">SEARCHING "${q}"...</div>`;
-		}
+		if (!box) return;
+		box.scrollTop = 0;
+		renderOnlineList(box, [], q ? "正在搜索「" + q + "」…" : "输入歌名、歌手或风格");
+		if (!q) return;
 		try {
-			let tracks: OnlineTrack[] = [];
-			let isBusy = false;
-			const res = await fetch(
-				`/api/music/search?q=${encodeURIComponent(q)}&source=${encodeURIComponent(source)}`,
-			);
-			if (res.ok && (res.headers.get("content-type") || "").includes("json")) {
-				const data = (await res.json()) as { tracks?: OnlineTrack[]; busy?: boolean };
-				tracks = data.tracks || [];
-				isBusy = Boolean(data.busy);
-			} else {
-				// Direct CORS fallback for static local preview (Audius public REST API)
-				const au = await fetch(
-					`https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&limit=12`,
-				);
-				if (au.ok) {
-					const data = (await au.json()) as {
-						data?: {
-							id: string;
-							title: string;
-							duration?: number;
-							genre?: string;
-							user?: { name?: string };
-							artwork?: { "480x480"?: string; "150x150"?: string };
-						}[];
-					};
-					tracks = (data.data || []).map((t) => ({
-						id: `au-${t.id}`,
-						songId: t.id,
-						title: t.title,
-						artist: t.user?.name || "Independent",
-						album: t.genre || "Audius",
-						cover: t.artwork?.["480x480"] || t.artwork?.["150x150"] || "",
-						duration: t.duration || 0,
-						source: "audius",
-						trial: false,
-						url: `https://api.audius.co/v1/tracks/${encodeURIComponent(t.id)}/stream`,
-						lrcUrl: "",
-					}));
-				}
+			const params = new URLSearchParams({ q, source });
+			const res = await fetch("/api/music/search?" + params, { signal: request.signal });
+			if (!res.ok) throw new Error("Search unavailable");
+			const data = (await res.json()) as {
+				tracks: OnlineTrack[];
+				gdStatus?: number;
+				error?: string;
+				fallback?: boolean;
+			};
+			if (request.signal.aborted) return;
+			let hint = "未找到「" + q + "」相关曲目，可切换曲库再试";
+			if (data.error) {
+				const status = data.gdStatus;
+				if (status === 521) hint = "GD 源站暂时无法连接（521）";
+				else if (status === 429) hint = "GD 请求过于频繁（429）";
+				else if (status === 504) hint = "GD 请求超时（504）";
+				else if (data.error === "invalid_response") hint = "GD 返回的数据格式异常";
+				else hint = status ? "GD 暂不可用（" + status + "）" : "搜索服务暂不可用";
+				if (!data.fallback) hint += "，请稍后重试或切换曲库";
 			}
-			searchResults = tracks;
-			const emptyHint = isBusy
-				? "GD音乐台公益服当前繁忙（503/限频），请稍后再试或切换其他音源"
-				: `未找到「${q}」相关曲目，可切换曲库源再试`;
-			renderOnlineList(box, searchResults, emptyHint);
+			renderOnlineList(box, data.tracks, hint);
+			if (data.fallback) {
+				const notice = document.createElement("div");
+				notice.className = "f-music-fallback f-mono";
+				notice.setAttribute("role", "status");
+				notice.textContent = hint + "，以下为网易搜索结果";
+				box.prepend(notice);
+			}
 		} catch {
-			renderOnlineList(box, [], "搜索失败，请检查网络或切换曲库源");
+			if (!request.signal.aborted) renderOnlineList(box, [], "搜索失败，请检查网络或切换曲库");
 		}
 	}
 
