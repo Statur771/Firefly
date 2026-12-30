@@ -205,10 +205,10 @@ const articles = Astro.props.posts.map((post, idx) => ({
 							type="button"
 							class="micro-pill is-ghost"
 							data-open-music
-							data-music-tab="featured"
+							data-music-tab="radio"
 							data-cursor="DECK ♪"
 						>
-							精选频道
+							免费电台
 						</button>
 					</div>
 				</div>
@@ -1198,6 +1198,7 @@ const articles = Astro.props.posts.map((post, idx) => ({
 				"click",
 				() => {
 					const tab = btn.dataset.musicTab as
+						| "radio"
 						| "featured"
 						| "search"
 						| "ambient"

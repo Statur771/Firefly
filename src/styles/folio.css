@@ -689,7 +689,7 @@ html.audio-on .f-eq i:nth-child(3) {
 }
 .f-audio-tabs {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
+	grid-template-columns: repeat(4, 1fr);
 	border-bottom: 1px solid var(--f-line-strong);
 }
 .f-audio-tabs button {
@@ -709,6 +709,35 @@ html.audio-on .f-eq i:nth-child(3) {
 	flex-direction: column;
 	gap: 8px;
 	min-height: 0;
+}
+#f-radio-directory {
+	overflow-y: auto;
+}
+.f-radio-note {
+	font-size: 11px;
+	color: var(--f-muted);
+}
+#f-radio-directory a {
+	display: grid;
+	grid-template-columns: auto auto 1fr auto;
+	align-items: center;
+	gap: 9px;
+	min-height: 46px;
+	padding: 6px 3px;
+	border-top: 1px solid var(--f-line);
+	font-size: 13px;
+}
+#f-radio-directory a span {
+	color: var(--f-amber);
+	font-size: 12px;
+}
+#f-radio-directory small {
+	font: 11px/1.4 var(--f-mono);
+	color: var(--f-muted);
+}
+#f-radio-directory a:is(:hover, :focus-visible) {
+	color: var(--f-amber);
+	background: var(--f-glass);
 }
 .f-channel-bar {
 	display: grid;

@@ -22,7 +22,7 @@ export interface OnlineTrack {
 	lrcUrl: string;
 }
 
-export type AudioTab = "featured" | "search" | "ambient";
+export type AudioTab = "radio" | "featured" | "search" | "ambient";
 export type ChannelKey = "lofi" | "ambient" | "piano" | "electronic";
 export type SearchSource = "netease" | "joox" | "bilibili" | "audius";
 
@@ -145,7 +145,7 @@ if (!window.__folioAudio) {
 	let activeChannel: ChannelKey = "lofi";
 	let searchRequest: AbortController | undefined;
 	let searchSource: SearchSource = "netease";
-	let activeTab: AudioTab = "featured";
+	let activeTab: AudioTab = "radio";
 	let lrcLines: LrcLine[] = [];
 	let activeLyric = "";
 	let statusNotice = "";
@@ -1232,6 +1232,6 @@ if (!window.__folioAudio) {
 		}
 	});
 
-	setTab("featured");
+	setTab("radio");
 	syncAudioUI();
 }

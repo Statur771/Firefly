@@ -265,13 +265,32 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 			</label>
 
 			<div class="f-audio-tabs f-mono" role="tablist" aria-label="音乐模式切换">
-				<button type="button" role="tab" data-audio-tab="featured" aria-selected="true">完整精选</button>
+				<button type="button" role="tab" data-audio-tab="radio" aria-selected="true" aria-controls="f-radio-directory">免费电台</button>
+				<button type="button" role="tab" data-audio-tab="featured" aria-selected="false">完整精选</button>
 				<button type="button" role="tab" data-audio-tab="search" aria-selected="false">搜歌点播</button>
 				<button type="button" role="tab" data-audio-tab="ambient" aria-selected="false">氛围音景</button>
 			</div>
 
-			<!-- Tab 1 (Default): 100% Free Full-Length Curated Channels (Lo-Fi / Ambient / Piano / Electronic) -->
-			<div data-audio-pane="featured" class="f-audio-pane">
+			<div data-audio-pane="radio" class="f-audio-pane" id="f-radio-directory" role="tabpanel" aria-label="免费电台">
+				<div class="f-radio-note">点击频道，在新标签页前往官网收听</div>
+				<nav aria-label="电台官网">
+					{[
+						["01", "深空氛围", "SomaFM · Synphaera", "https://somafm.com/synphaera/"],
+						["02", "低速节拍", "SomaFM · Groove Salad", "https://somafm.com/groovesalad/"],
+						["03", "电子脉冲", "SomaFM · DEF CON", "https://somafm.com/defcon/"],
+						["04", "中文广播", "云听 · 电台直播", "https://www.radio.cn/pc-portal/erji/radioStation.html"],
+					].map(([number, title, station, url]) => (
+						<a href={url} target="_blank" rel="noopener noreferrer" data-astro-reload data-astro-prefetch="false">
+							<span class="f-mono">{number}</span>
+							<strong>{title}</strong>
+							<small>{station}</small>
+							<span aria-hidden="true">↗</span>
+						</a>
+					))}
+				</nav>
+			</div>
+
+			<div data-audio-pane="featured" class="f-audio-pane" hidden>
 				<div class="f-channel-bar f-mono" role="group" aria-label="免费完整曲库频道">
 					<button type="button" data-channel-cat="lofi" aria-pressed="true">Lo-Fi 专注</button>
 					<button type="button" data-channel-cat="ambient" aria-pressed="false">深空氛围</button>
@@ -342,7 +361,7 @@ const cmdPosts = (await getSortedPosts()).filter((p) => !p.data.password);
 					rel="noopener noreferrer"
 					title="音源接口来自 GD Studio's Online Music Platform API (CC BY-NC 4.0)，点击自动按地区分流至内地/国际站"
 				>
-					音源：GD音乐台 (music.gdstudio.xyz) ↗
+					搜歌接口 · GD 音乐台 ↗
 				</a>
 				<button type="button" popovertarget="gd-station">外站 ↗</button>
 			</div>
